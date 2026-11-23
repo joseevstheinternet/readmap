@@ -29,14 +29,14 @@ export const BookTower = forwardRef(function BookTower({ books, baseColor, bg, m
             <rect x={it.x} y={y} width={it.w} height={it.h - 1} rx={2} fill={it.coverColor} />
             <rect x={it.x + 6} y={y} width={3} height={it.h - 1} fill="rgba(255,255,255,.35)" />
             {it.h >= 13 && (
-              <text x={it.x + 15} y={y + it.h / 2 + 3.5} fontSize={Math.min(11, it.h - 4)} fill="#fff" fontFamily="sans-serif">
+              <text x={it.x + 15} y={y + it.h / 2 + 3.5} fontSize={Math.min(11, it.h - 4)} fill="#fff" fontFamily="Pretendard Variable, Pretendard, sans-serif">
                 {it.title}
               </text>
             )}
           </g>
         )
       })}
-      <text x={W / 2} y={H - 12} textAnchor="middle" fontSize="11" fill={muted || '#7a7266'} fontFamily="sans-serif">
+      <text x={W / 2} y={H - 12} textAnchor="middle" fontSize="11" fill={muted || '#7a7266'} fontFamily="Pretendard Variable, Pretendard, sans-serif">
         READMAP · {books.length}권
       </text>
     </svg>
