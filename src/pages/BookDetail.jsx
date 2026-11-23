@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getBook, getLibrariesWithBook, getPageLogs } from '../api/library.js'
+import { getBook, getLibrariesWithBook, getReviews } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookCover } from '../components/Book.jsx'
 import { StarButton, OpenBadge } from '../components/Icons.jsx'
+import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
 import { useNow } from '../lib/useNow.js'
 import { formatDate } from '../lib/utils.js'
 
 export default function BookDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { state, addFinished, addLog, toggleLibrary } = useReading()
+  const { state, addFinished, updateFinished, logPage, toggleLibrary } = useReading()
   const [book, setBook] = useState(null)
   const [libs, setLibs] = useState(null)
   const [error, setError] = useState(null)
+  const [editing, setEditing] = useState(false)
   const [page, setPage] = useState('')
   const now = useNow()
 
@@ -21,6 +23,7 @@ export default function BookDetail() {
     setBook(null)
     setLibs(null)
     setError(null)
+    setEditing(false)
     getBook(id).then(setBook).catch((e) => setError(e.message))
     getLibrariesWithBook(id).then(setLibs).catch(() => setLibs([]))
   }, [id])
@@ -28,18 +31,26 @@ export default function BookDetail() {
   if (error) return <p className="error">{error}</p>
   if (!book) return <p className="muted">불러오는 중…</p>
 
-  const finished = state.finished.some((f) => f.id === id)
-  const logs = [
-    ...(state.logs[id] || []).map((l) => ({ ...l, color: state.color, mine: true })),
-    ...getPageLogs(id, book.pages),
-  ].sort((a, b) => b.date.localeCompare(a.date))
+  const mine = state.finished.find((f) => f.id === id)
+  const reading = state.reading[id]
+  const lastPage = reading?.logs[0]?.page
+  const reviews = [
+    ...(mine && (mine.review || mine.quote) ? [{ ...mine, color: state.color, mine: true }] : []),
+    ...getReviews(id),
+  ]
 
   function onLog(e) {
     e.preventDefault()
     const n = Number(page)
     if (!n || n < 1) return
-    addLog(id, n)
+    logPage(book, n)
     setPage('')
+  }
+
+  function onSave(record) {
+    if (mine) updateFinished(id, record)
+    else addFinished(book, record)
+    setEditing(false)
   }
 
   return (
@@ -61,9 +72,40 @@ export default function BookDetail() {
 
       {book.description && <p className="desc">{book.description}</p>}
 
-      <button className={`btn full ${finished ? '' : 'primary'}`} disabled={finished} onClick={() => addFinished(book)}>
-        {finished ? '책탑에 쌓았어요 ✓' : '다 읽었어요 · 책탑에 쌓기'}
-      </button>
+      {editing ? (
+        <ReviewForm initial={mine} finished={!!mine} onSave={onSave} onCancel={() => setEditing(false)} />
+      ) : mine ? (
+        <div className="card my-record">
+          <div className="my-record-head">
+            <span className="small">책탑에 쌓았어요 ✓ · {formatDate(mine.date)}</span>
+            <button className="text-btn" onClick={() => setEditing(true)}>
+              {mine.review || mine.quote ? '수정' : '한줄평 남기기'}
+            </button>
+          </div>
+          {mine.review && <p className="review-text">{mine.review}</p>}
+          {mine.quote && <blockquote>{mine.quote}</blockquote>}
+        </div>
+      ) : (
+        <div className="card reading-card">
+          <h3>읽는 중</h3>
+          {lastPage && <Progress page={lastPage} total={book.pages} />}
+          <form onSubmit={onLog} className="log-form">
+            <input type="number" min="1" value={page} onChange={(e) => setPage(e.target.value)} placeholder={lastPage ? '이어서 몇 쪽까지?' : '몇 쪽까지 읽었나요?'} />
+            <button className="btn">기록</button>
+          </form>
+          {reading?.logs.length > 1 && (
+            <ul className="page-history">
+              {reading.logs.slice(0, 5).map((l, i) => (
+                <li key={i}>
+                  <span>p.{l.page}</span>
+                  <span className="muted small">{formatDate(l.date)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button className="btn full primary" onClick={() => setEditing(true)}>다 읽었어요</button>
+        </div>
+      )}
 
       <section>
         <h2>읽는 방법</h2>
@@ -97,21 +139,14 @@ export default function BookDetail() {
       </section>
 
       <section>
-        <h2>페이지 로그</h2>
-        <form onSubmit={onLog} className="log-form">
-          <span className="dot" style={{ background: state.color }} />
-          <input type="number" min="1" value={page} onChange={(e) => setPage(e.target.value)} placeholder="몇 쪽까지 읽었나요?" />
-          <button className="btn primary">기록</button>
-        </form>
-        <ul className="logs">
-          {logs.map((l, i) => (
-            <li key={i}>
-              <span className="dot" style={{ background: l.color }} />
-              <span>p.{l.page}까지{l.mine && <em> · 나</em>}</span>
-              <span className="muted small">{formatDate(l.date)}</span>
-            </li>
-          ))}
-        </ul>
+        <h2>사람들의 기록</h2>
+        {reviews.length === 0 ? (
+          <p className="muted small">아직 남긴 기록이 없어요.</p>
+        ) : (
+          <ul className="reviews">
+            {reviews.map((r, i) => <ReviewItem key={r.mine ? 'me' : i} r={r} />)}
+          </ul>
+        )}
       </section>
     </>
   )

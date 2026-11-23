@@ -4,7 +4,8 @@ import { colorFromId } from '../lib/utils.js'
 import { sampleFinished } from '../data/mock.js'
 
 const KEY = 'readmap:v1'
-const initial = { color: null, finished: [], logs: {}, libraries: [] }
+// reading: 읽는 중인 책 { [id]: { 책 정보, logs: [{ page, date }] (최신순) } }
+const initial = { color: null, finished: [], reading: {}, libraries: [] }
 
 function load() {
   try {
@@ -30,12 +31,14 @@ export function ReadingProvider({ children }) {
   const actions = {
     setColor: (color) => setState((s) => ({ ...s, color })),
 
-    addFinished: (book) =>
+    // record: { review, quote } — 완독하면 읽는 중 목록에서 빠짐
+    addFinished: (book, record = {}) =>
       setState((s) =>
         s.finished.some((f) => f.id === book.id)
           ? s
           : {
               ...s,
+              reading: Object.fromEntries(Object.entries(s.reading).filter(([k]) => k !== book.id)),
               finished: [
                 ...s.finished,
                 {
@@ -43,18 +46,30 @@ export function ReadingProvider({ children }) {
                   pages: book.pages || 300,
                   coverColor: book.coverColor || colorFromId(book.id),
                   date: new Date().toISOString(),
+                  ...record,
                 },
               ],
             }
       ),
 
-    removeFinished: (id) => setState((s) => ({ ...s, finished: s.finished.filter((f) => f.id !== id) })),
+    updateFinished: (id, patch) =>
+      setState((s) => ({ ...s, finished: s.finished.map((f) => (f.id === id ? { ...f, ...patch } : f)) })),
 
-    addLog: (bookId, page) =>
+    logPage: (book, page) =>
       setState((s) => ({
         ...s,
-        logs: { ...s.logs, [bookId]: [{ page, date: new Date().toISOString() }, ...(s.logs[bookId] || [])] },
+        reading: {
+          ...s.reading,
+          [book.id]: {
+            id: book.id, title: book.title, author: book.author,
+            pages: book.pages || null,
+            coverColor: book.coverColor || colorFromId(book.id),
+            logs: [{ page, date: new Date().toISOString() }, ...(s.reading[book.id]?.logs || [])],
+          },
+        },
       })),
+
+    removeFinished: (id) => setState((s) => ({ ...s, finished: s.finished.filter((f) => f.id !== id) })),
 
     toggleLibrary: (lib) =>
       setState((s) =>

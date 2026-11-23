@@ -148,6 +148,34 @@ h1, h2, h3, p { margin: 0; }
 .logs li { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .logs em { color: var(--muted); font-style: normal; }
 
+/* 한줄평·읽는 중 */
+.review-form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 13px; font-weight: 700; }
+.field input, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px; resize: none; line-height: 1.5; }
+.form-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.my-record { display: flex; flex-direction: column; gap: 8px; }
+.my-record-head { display: flex; justify-content: space-between; align-items: center; }
+.text-btn { border: none; background: none; padding: 0; font-size: 13px; color: var(--muted); text-decoration: underline; }
+.review-text { font-size: 15px; line-height: 1.5; }
+blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); background: var(--bg); border-radius: 0 8px 8px 0;
+  font-family: 'Noto Serif KR', 'Nanum Myeongjo', serif; font-size: 14px; line-height: 1.6; color: #4a443d; white-space: pre-line; }
+.reviews { list-style: none; margin: 0; padding: 0; }
+.review-item { display: grid; grid-template-columns: 14px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.review-item .dot { margin-top: 2px; }
+.review-body { display: flex; flex-direction: column; gap: 6px; }
+.review-head { display: flex; align-items: center; gap: 8px; }
+.review-head em { font-style: normal; font-size: 12px; color: var(--muted); }
+.review-head .muted { margin-left: auto; }
+.finished-body { display: flex; flex-direction: column; gap: 2px; }
+.reading-card { display: flex; flex-direction: column; gap: 10px; }
+.reading-card h3 { margin: 0; }
+.progress { display: flex; flex-direction: column; gap: 6px; }
+.progress .bar { height: 6px; }
+.progress .bar i { background: var(--ink); }
+.page-history { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.page-history li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+
 /* AI 검색 */
 .ai-form { display: flex; flex-direction: column; gap: 8px; }
 .ai-form textarea { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 12px; resize: none; }

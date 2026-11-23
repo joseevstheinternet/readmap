@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReading } from '../store/reading.jsx'
 import { BookTower } from '../components/BookTower.jsx'
+import { Progress } from '../components/Review.jsx'
 import { exportSvgAsPng, formatDate } from '../lib/utils.js'
 
 const filters = [
@@ -15,6 +16,8 @@ export default function MyReading() {
   const [filter, setFilter] = useState('all')
   const [hex, setHex] = useState(state.color || '')
   const towerRef = useRef(null)
+  // 읽는 중: 최근에 기록한 순
+  const reading = Object.values(state.reading || {}).sort((x, y) => y.logs[0].date.localeCompare(x.logs[0].date))
 
   useEffect(() => setHex(state.color || ''), [state.color])
 
@@ -78,6 +81,23 @@ export default function MyReading() {
         <p className="muted small">다른 사람에게는 색 원만 보이고, 코드는 나만 볼 수 있어요.</p>
       </section>
 
+      {reading.length > 0 && (
+        <section>
+          <h2>읽는 중</h2>
+          <ul className="finished">
+            {reading.map((r) => (
+              <li key={r.id}>
+                <span className="spine" style={{ background: r.coverColor }} />
+                <div className="finished-body">
+                  <Link to={`/book/${r.id}`}>{r.title}</Link>
+                  <Progress page={r.logs[0].page} total={r.pages} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
         <h2>다 읽은 책</h2>
         {state.finished.length === 0 && <p className="muted small">아직 없어요.</p>}
@@ -85,7 +105,10 @@ export default function MyReading() {
           {[...state.finished].reverse().map((b) => (
             <li key={b.id}>
               <span className="spine" style={{ background: b.coverColor }} />
-              <Link to={`/book/${b.id}`}>{b.title}</Link>
+              <div className="finished-body">
+                <Link to={`/book/${b.id}`}>{b.title}</Link>
+                {b.review && <p className="muted small">{b.review}</p>}
+              </div>
               <span className="muted small">{formatDate(b.date)}</span>
               <button className="x" onClick={() => removeFinished(b.id)} aria-label="삭제">×</button>
             </li>

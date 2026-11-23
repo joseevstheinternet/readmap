@@ -1,5 +1,5 @@
 // 데이터 접근은 전부 여기서. 목업/실제 API 분기도 여기서만 처리
-import { mockBooks, mockRegions, mockLibraries, mockPageLogs } from '../data/mock.js'
+import { mockBooks, mockRegions, mockLibraries, mockReviews } from '../data/mock.js'
 import { hash } from '../lib/utils.js'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
@@ -257,9 +257,9 @@ export async function getRegionGenres(code) {
   return result
 }
 
-// TODO: Firebase 붙이면 실제 로그로 교체
-export function getPageLogs(id, pages) {
-  return mockPageLogs(id, pages)
+// TODO: Firebase 붙이면 실제 기록으로 교체
+export function getReviews(id) {
+  return mockReviews(id)
 }
 
 // TODO: Claude API + 정보나루 MCP로 교체 (지금은 태그 매칭)

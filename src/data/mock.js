@@ -56,18 +56,27 @@ export const mockLibraries = [
   { code: 'L04', name: '남산도서관', address: '서울 용산구', hours: '평일 09:00~22:00, 주말 09:00~17:00', closed: '매주 금요일' },
 ]
 
-// 다른 사용자 페이지 로그 (색으로만 표시되는 익명 기록)
-export function mockPageLogs(bookId, totalPages = 300) {
-  const n = 3 + (hash(bookId) % 3)
+// 다른 사용자 기록 (색으로만 표시되는 익명 기록). 한줄평만, 인상 깊은 문장은 지어내지 않음
+const MOCK_REVIEWS = [
+  '천천히 다시 읽고 싶은 책',
+  '마지막 장 덮고 한참 앉아 있었다',
+  '생각보다 술술 읽힘',
+  '중반이 조금 길었지만 끝이 좋았다',
+  '밑줄 긋느라 바빴던 책',
+  '추천받아 읽었는데 기대 이상',
+  '호불호 갈릴 듯. 나는 호',
+  '출퇴근길에 나눠 읽기 좋았다',
+]
+export function mockReviews(bookId) {
+  const n = 2 + (hash(bookId) % 3)
   return Array.from({ length: n }, (_, i) => {
     const h = hash(bookId + i)
-    const daysAgo = (h % 40) + 1
     return {
       color: PALETTE[h % PALETTE.length],
-      page: Math.max(10, h % totalPages),
-      date: new Date(Date.now() - daysAgo * 86400000).toISOString(),
+      review: MOCK_REVIEWS[(h >> 4) % MOCK_REVIEWS.length],
+      date: new Date(Date.now() - ((h % 60) + 1) * 86400000).toISOString(),
     }
-  })
+  }).sort((a, b) => b.date.localeCompare(a.date))
 }
 
 // 나의 독서 미리보기용 샘플
