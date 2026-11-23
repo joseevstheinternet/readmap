@@ -61,8 +61,8 @@ function ColorOnboarding() {
   return (
     <div className="modal-bg">
       <div className="modal">
-        <h2>나를 나타낼 색을 골라 주세요</h2>
-        <p className="muted small">이름 대신 이 색으로 기록이 남아요. 나중에 바꿀 수 있어요.</p>
+        <h2>나를 나타낼 색 선택</h2>
+        <p className="muted small">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다.</p>
         <div className="swatches">
           {USER_PALETTE.map((c) => (
             <button key={c} className={`swatch ${picked === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setPicked(c)} aria-label={c} />
