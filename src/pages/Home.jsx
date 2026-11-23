@@ -53,7 +53,7 @@ export default function Home() {
 
       {forYou.length > 0 && (
         <section>
-          <h2>‘{lastGenre}’ 좋아하셨다면</h2>
+          <h2>‘{lastGenre}’ 좋아하세요?</h2>
           <Shelf>
             {forYou.map((b) => <ShelfItem key={b.id} book={b} />)}
           </Shelf>
@@ -88,7 +88,7 @@ export default function Home() {
             <div className="card region-card">
               <p className="muted small">{region.name}에서 많이 빌린 장르</p>
               {!genres && <p className="muted small">불러오는 중…</p>}
-              {genres?.top.length === 0 && <p className="muted small">데이터가 없어요.</p>}
+              {genres?.top.length === 0 && <p className="muted small">데이터 없음</p>}
               {genres?.top.map(([genre, pct], i) => (
                 <div key={genre} className="bar-row">
                   <span>{genre}</span>
@@ -126,7 +126,7 @@ export default function Home() {
             </div>
           )}
         </div>
-        <p className="note">{USE_MOCK ? '지역 장르는 아직 예시 데이터예요.' : '지역별 인기 대출 상위 100권 기준'}</p>
+        <p className="note">{USE_MOCK ? '예시 데이터' : '지역별 인기 대출 상위 100권 기준'}</p>
       </section>
     </>
   )

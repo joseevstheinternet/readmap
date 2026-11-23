@@ -148,12 +148,12 @@ export async function getBook(id) {
   if (USE_MOCK) {
     await wait(150)
     const book = mockBooks.find((b) => b.id === id)
-    if (!book) throw new Error('책을 찾을 수 없어요')
+    if (!book) throw new Error('책 정보를 찾을 수 없습니다.')
     return book
   }
   const r = await call('srchDtlList', { isbn13: id, loaninfoYN: 'N' })
   const book = r.detail?.[0]?.book
-  if (!book) throw new Error('책을 찾을 수 없어요')
+  if (!book) throw new Error('책 정보를 찾을 수 없습니다.')
   return toBook(book)
 }
 

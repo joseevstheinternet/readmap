@@ -30,7 +30,7 @@ function Shell() {
   useApplyTheme()
   return (
     <div className="app">
-      {USE_MOCK && <div className="mock-banner">예시 데이터로 보는 중</div>}
+      {USE_MOCK && <div className="mock-banner">예시 데이터 모드</div>}
       <main className="page">
         <Routes>
           <Route path="/" element={<Home />} />

@@ -17,13 +17,13 @@ export function ReviewForm({ initial, finished, onSave, onCancel }) {
         <span className="field-label">
           한줄평 <span className="muted">(선택)</span>
         </span>
-        <input value={review} onChange={(e) => setReview(e.target.value)} maxLength={80} placeholder="이 책을 한 줄로 남긴다면" />
+        <input value={review} onChange={(e) => setReview(e.target.value)} maxLength={80} placeholder="한줄평" />
       </label>
       <label className="field">
         <span className="field-label">
           인상 깊은 문장 <span className="muted">(선택)</span>
         </span>
-        <textarea value={quote} onChange={(e) => setQuote(e.target.value)} maxLength={200} rows={3} placeholder="마음에 남은 문장을 옮겨 적어 보세요" />
+        <textarea value={quote} onChange={(e) => setQuote(e.target.value)} maxLength={200} rows={3} placeholder="사이버 필사" />
       </label>
       <div className="form-actions">
         <button type="button" className="btn" onClick={onCancel}>취소</button>

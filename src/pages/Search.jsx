@@ -60,7 +60,7 @@ function BookSearch({ params, setParams }) {
       {result.status === 'done' && (
         <>
           <p className="muted small">‘{q}’ 검색 결과 {result.items.length}권</p>
-          {result.items.length === 0 && <p className="empty">찾는 책이 없어요. 다른 단어로 검색해 보세요.</p>}
+          {result.items.length === 0 && <p className="empty">검색 결과가 없습니다. 다른 검색어를 입력해 주세요.</p>}
           <div className="list">
             {result.items.map((b) => <BookRow key={b.id} book={b} />)}
           </div>
@@ -123,9 +123,9 @@ function LibrarySearch({ params, setParams }) {
         <>
           <p className="muted small">
             {q ? `‘${q}’ ` : ''}도서관 {result.items.length}곳
-            {result.items.length > LIB_LIMIT && ` · ${LIB_LIMIT}곳까지 표시 (검색어로 좁혀 보세요)`}
+            {result.items.length > LIB_LIMIT && ` · 상위 ${LIB_LIMIT}곳 표시`}
           </p>
-          {result.items.length === 0 && <p className="empty">찾는 도서관이 없어요.</p>}
+          {result.items.length === 0 && <p className="empty">검색 결과가 없습니다.</p>}
           <div className="list">
             {result.items.slice(0, LIB_LIMIT).map((lib) => {
               const saved = state.libraries.some((l) => l.code === lib.code)

@@ -64,10 +64,10 @@ export default function MyReading() {
           </>
         ) : (
           <div className="empty">
-            <p>아직 쌓인 책이 없어요.</p>
-            <p className="muted small">책 상세에서 ‘다 읽었어요’를 누르면 여기에 쌓여요.</p>
+            <p>아직 쌓인 책이 없습니다.</p>
+            <p className="muted small">책 상세에서 ‘완독’을 누르면 책탑에 쌓입니다.</p>
             {state.finished.length === 0 && (
-              <button className="btn" onClick={fillSample}>샘플 기록으로 미리보기</button>
+              <button className="btn" onClick={fillSample}>샘플로 미리보기</button>
             )}
           </div>
         )}
@@ -86,7 +86,7 @@ export default function MyReading() {
             <button key={c} className={`mini-swatch ${state.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />
           ))}
         </div>
-        <p className="muted small">원을 누르거나 코드를 입력해서 바꿀 수 있어요. 고른 색이 앱 전체의 색이 되고, 다른 사람에게는 색 원으로만 보여요.</p>
+        <p className="muted small">원을 누르거나 코드를 입력해 변경할 수 있습니다. 선택한 색은 앱 전체에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
         <div className="seg">
@@ -94,7 +94,7 @@ export default function MyReading() {
             <button key={key} className={(state.mode || 'auto') === key ? 'on' : ''} onClick={() => setMode(key)}>{label}</button>
           ))}
         </div>
-        <p className="muted small">라이트에선 나의 색이 배경, 다크에선 글자색이 돼요. 자동은 기기 설정을 따라가요.</p>
+        <p className="muted small">라이트 모드에서는 배경색, 다크 모드에서는 글자색으로 적용됩니다. 자동은 기기 설정을 따릅니다.</p>
       </section>
 
       {reading.length > 0 && (
@@ -116,7 +116,7 @@ export default function MyReading() {
 
       <section>
         <h2>다 읽은 책</h2>
-        {state.finished.length === 0 && <p className="muted small">아직 없어요.</p>}
+        {state.finished.length === 0 && <p className="muted small">완독한 책이 없습니다.</p>}
         <ul className="finished">
           {[...state.finished].reverse().map((b) => (
             <li key={b.id}>
@@ -134,7 +134,7 @@ export default function MyReading() {
 
       <section>
         <h2>자주 가는 도서관</h2>
-        {state.libraries.length === 0 && <p className="muted small">책 상세에서 ☆를 누르면 저장돼요.</p>}
+        {state.libraries.length === 0 && <p className="muted small">책 상세나 도서관 검색에서 ☆를 눌러 추가할 수 있습니다.</p>}
         <ul className="finished">
           {state.libraries.map((l) => (
             <li key={l.code}>

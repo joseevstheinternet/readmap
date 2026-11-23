@@ -77,7 +77,7 @@ export default function BookDetail() {
       ) : mine ? (
         <div className="card my-record">
           <div className="my-record-head">
-            <span className="small">책탑에 쌓았어요 ✓ · {formatDate(mine.date)}</span>
+            <span className="small">완독 ✓ · {formatDate(mine.date)}</span>
             <button className="text-btn" onClick={() => setEditing(true)}>
               {mine.review || mine.quote ? '수정' : '한줄평 남기기'}
             </button>
@@ -90,7 +90,7 @@ export default function BookDetail() {
           <h3>읽는 중</h3>
           {lastPage && <Progress page={lastPage} total={book.pages} />}
           <form onSubmit={onLog} className="log-form">
-            <input type="number" min="1" value={page} onChange={(e) => setPage(e.target.value)} placeholder={lastPage ? '이어서 몇 쪽까지?' : '몇 쪽까지 읽었나요?'} />
+            <input type="number" min="1" value={page} onChange={(e) => setPage(e.target.value)} placeholder="읽은 쪽수" />
             <button className="btn">기록</button>
           </form>
           {reading?.logs.length > 1 && (
@@ -103,7 +103,7 @@ export default function BookDetail() {
               ))}
             </ul>
           )}
-          <button className="btn full primary" onClick={() => setEditing(true)}>다 읽었어요</button>
+          <button className="btn full primary" onClick={() => setEditing(true)}>완독</button>
         </div>
       )}
 
@@ -112,7 +112,7 @@ export default function BookDetail() {
         <div className="card">
           <h3>도서관에서 빌리기</h3>
           {!libs && <p className="muted small">소장 도서관 찾는 중…</p>}
-          {libs?.length === 0 && <p className="muted small">근처에 소장한 도서관이 없어요.</p>}
+          {libs?.length === 0 && <p className="muted small">소장 도서관이 없습니다.</p>}
           {libs?.map((lib) => {
             const saved = state.libraries.some((l) => l.code === lib.code)
             return (
@@ -141,7 +141,7 @@ export default function BookDetail() {
       <section>
         <h2>사람들의 기록</h2>
         {reviews.length === 0 ? (
-          <p className="muted small">아직 남긴 기록이 없어요.</p>
+          <p className="muted small">아직 기록이 없습니다.</p>
         ) : (
           <ul className="reviews">
             {reviews.map((r, i) => <ReviewItem key={r.mine ? 'me' : i} r={r} />)}
