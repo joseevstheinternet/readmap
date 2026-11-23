@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useReading } from '../store/reading.jsx'
 import { BookTower } from '../components/BookTower.jsx'
 import { Progress } from '../components/Review.jsx'
-import { exportSvgAsPng, formatDate } from '../lib/utils.js'
+import { exportSvgAsPng, formatDate, USER_PALETTE } from '../lib/utils.js'
+import { useTheme } from '../lib/theme.js'
 
 const filters = [
   { key: 'all', label: '전체' },
@@ -12,7 +13,8 @@ const filters = [
 ]
 
 export default function MyReading() {
-  const { state, setColor, fillSample, removeFinished, toggleLibrary } = useReading()
+  const { state, setColor, setMode, fillSample, removeFinished, toggleLibrary } = useReading()
+  const theme = useTheme()
   const [filter, setFilter] = useState('all')
   const [hex, setHex] = useState(state.color || '')
   const towerRef = useRef(null)
@@ -50,7 +52,7 @@ export default function MyReading() {
 
         {books.length > 0 ? (
           <>
-            <BookTower ref={towerRef} books={books} baseColor={state.color} />
+            <BookTower ref={towerRef} books={books} baseColor={theme.ink} bg={theme.bg} muted={theme.muted} />
             <div className="stats">
               <div><b>{books.length}</b><span>권</span></div>
               <div><b>{totalPages.toLocaleString()}</b><span>쪽</span></div>
@@ -74,11 +76,25 @@ export default function MyReading() {
       <section className="card">
         <h3>나의 색</h3>
         <form onSubmit={saveHex} className="color-row">
-          <span className="dot big" style={{ background: state.color }} />
+          <label className="dot big color-dot" style={{ background: state.color }} title="눌러서 색 바꾸기">
+            <input type="color" value={state.color || '#000000'} onChange={(e) => setColor(e.target.value)} aria-label="색 고르기" />
+          </label>
           <input value={hex} onChange={(e) => setHex(e.target.value)} onBlur={saveHex} maxLength={7} spellCheck={false} />
-          <input type="color" value={state.color || '#000000'} onChange={(e) => setColor(e.target.value)} aria-label="색 고르기" />
         </form>
-        <p className="muted small">다른 사람에게는 색 원만 보이고, 코드는 나만 볼 수 있어요.</p>
+        <div className="mini-swatches">
+          {USER_PALETTE.map((c) => (
+            <button key={c} className={`mini-swatch ${state.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />
+          ))}
+        </div>
+        <p className="muted small">원을 누르거나 코드를 입력해서 바꿀 수 있어요. 고른 색이 앱 전체의 색이 되고, 다른 사람에게는 색 원으로만 보여요.</p>
+
+        <h3 className="mode-title">화면 모드</h3>
+        <div className="seg">
+          {[['light', '라이트'], ['dark', '다크'], ['auto', '자동']].map(([key, label]) => (
+            <button key={key} className={(state.mode || 'auto') === key ? 'on' : ''} onClick={() => setMode(key)}>{label}</button>
+          ))}
+        </div>
+        <p className="muted small">라이트에선 나의 색이 배경, 다크에선 글자색이 돼요. 자동은 기기 설정을 따라가요.</p>
       </section>
 
       {reading.length > 0 && (

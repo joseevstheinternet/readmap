@@ -4,7 +4,7 @@ import { hash } from '../lib/utils.js'
 
 const W = 320
 
-export const BookTower = forwardRef(function BookTower({ books, baseColor }, ref) {
+export const BookTower = forwardRef(function BookTower({ books, baseColor, bg, muted }, ref) {
   const items = books.map((b) => {
     const r = hash(b.id)
     const h = Math.max(10, Math.min(30, Math.round((b.pages || 300) / 25)))
@@ -20,7 +20,7 @@ export const BookTower = forwardRef(function BookTower({ books, baseColor }, ref
 
   return (
     <svg ref={ref} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${W} ${H}`} width="100%" className="tower">
-      <rect width={W} height={H} fill="#f6f1e7" />
+      <rect width={W} height={H} fill={bg || '#f6f1e7'} />
       <rect x={40} y={H - 40} width={W - 80} height={10} rx={3} fill={baseColor || '#333'} />
       {items.map((it) => {
         y -= it.h
@@ -36,7 +36,7 @@ export const BookTower = forwardRef(function BookTower({ books, baseColor }, ref
           </g>
         )
       })}
-      <text x={W / 2} y={H - 12} textAnchor="middle" fontSize="11" fill="#7a7266" fontFamily="sans-serif">
+      <text x={W / 2} y={H - 12} textAnchor="middle" fontSize="11" fill={muted || '#7a7266'} fontFamily="sans-serif">
         READMAP · {books.length}권
       </text>
     </svg>

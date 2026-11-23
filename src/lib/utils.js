@@ -10,6 +10,12 @@ export function hash(str) {
 
 export const PALETTE = ['#c8553d', '#2f6690', '#3a7d44', '#8e5572', '#d4a017', '#5b5f97', '#e07a5f', '#264653']
 
+// 나의 색 고르기용 파스텔 팔레트 (앱 테마가 됨)
+export const USER_PALETTE = [
+  '#f4f1ec', '#efe3d6', '#fde2e4', '#f8c8dc', '#ffb3a7', '#ffd3a5', '#fff4c2',
+  '#dff5b8', '#cfe3cc', '#d4f3e6', '#d3e6fa', '#a9d2f7', '#e6dcfa', '#c6b8e0', '#c9aca4',
+]
+
 export function colorFromId(id) {
   return PALETTE[hash(id) % PALETTE.length]
 }

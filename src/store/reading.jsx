@@ -5,7 +5,8 @@ import { sampleFinished } from '../data/mock.js'
 
 const KEY = 'readmap:v1'
 // reading: 읽는 중인 책 { [id]: { 책 정보, logs: [{ page, date }] (최신순) } }
-const initial = { color: null, finished: [], reading: {}, libraries: [] }
+// mode: 화면 모드 'light' | 'dark' | 'auto'(기기 설정)
+const initial = { color: null, mode: 'auto', finished: [], reading: {}, libraries: [] }
 
 function load() {
   try {
@@ -30,6 +31,7 @@ export function ReadingProvider({ children }) {
 
   const actions = {
     setColor: (color) => setState((s) => ({ ...s, color })),
+    setMode: (mode) => setState((s) => ({ ...s, mode })),
 
     // record: { review, quote } — 완독하면 읽는 중 목록에서 빠짐
     addFinished: (book, record = {}) =>
