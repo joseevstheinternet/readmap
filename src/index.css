@@ -114,12 +114,29 @@ h1, h2, h3, p { margin: 0; }
 .detail-subtitle { font-size: 14px; color: var(--muted); line-height: 1.4; word-break: keep-all; margin-top: -2px; }
 .detail-title { font-size: 22px; font-weight: 800; line-height: 1.25; word-break: keep-all; }
 .desc { line-height: 1.6; font-size: 15px; }
+.seg-2 { grid-template-columns: repeat(2, 1fr); }
+.searchbar select { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 10px 6px; }
+.lib-item { display: flex; flex-direction: column; gap: 4px; }
+.lib-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lib-item-head h3 { margin: 0; }
+.lib-meta { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.lib-links { display: flex; gap: 12px; font-size: 13px; margin-top: 2px; }
+.lib-links a { color: var(--accent); }
 .lib-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: var(--line); }
 .badge.ok { background: #e2efe3; color: var(--ok); }
 .badge.no { background: #f3e1dc; color: var(--accent); }
-.star { border: none; background: none; font-size: 18px; color: var(--muted); }
-.star.on { color: #d4a017; }
+.star { border: none; background: none; padding: 4px; display: grid; place-items: center; color: #c9bfae; border-radius: 50%; transition: transform 0.15s, color 0.15s; }
+.star:hover { color: #d4a017; }
+.star:active { transform: scale(0.85); }
+.star.on { color: #e5a91a; }
+.lib-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.open-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.open-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.open-badge.open { background: #e2efe3; color: var(--ok); }
+.open-badge.soon { background: #faf0d4; color: #a07800; }
+.open-badge.closed, .open-badge.dayoff { background: #f3e1dc; color: var(--accent); }
+.open-badge.unknown { background: var(--line); color: var(--muted); }
 .link-card { display: flex; justify-content: space-between; align-items: center; }
 .link-card h3 { margin: 0; }
 

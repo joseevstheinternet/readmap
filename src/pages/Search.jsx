@@ -1,10 +1,34 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { searchBooks } from '../api/library.js'
+import { searchBooks, searchLibraries, getRegions } from '../api/library.js'
+import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
+import { StarButton, OpenBadge } from '../components/Icons.jsx'
+import { useNow } from '../lib/useNow.js'
+
+const LIB_LIMIT = 50
 
 export default function Search() {
   const [params, setParams] = useSearchParams()
+  const type = params.get('type') === 'lib' ? 'lib' : 'book'
+
+  return (
+    <>
+      <h1 className="page-title">검색</h1>
+      <div className="seg seg-2">
+        <button className={type === 'book' ? 'on' : ''} onClick={() => setParams({})}>책</button>
+        <button className={type === 'lib' ? 'on' : ''} onClick={() => setParams({ type: 'lib' })}>도서관</button>
+      </div>
+      {type === 'book' ? (
+        <BookSearch params={params} setParams={setParams} />
+      ) : (
+        <LibrarySearch params={params} setParams={setParams} />
+      )}
+    </>
+  )
+}
+
+function BookSearch({ params, setParams }) {
   const q = params.get('q') || ''
   const [result, setResult] = useState({ status: 'idle', items: [] })
 
@@ -28,7 +52,6 @@ export default function Search() {
 
   return (
     <>
-      <h1 className="page-title">검색</h1>
       <form onSubmit={onSubmit} className="searchbar">
         <input name="q" defaultValue={q} key={q} placeholder="책 제목, 저자, 장르" autoFocus />
         <button className="btn primary">검색</button>
@@ -43,6 +66,95 @@ export default function Search() {
           {result.items.length === 0 && <p className="empty">찾는 책이 없어요. 다른 단어로 검색해 보세요.</p>}
           <div className="list">
             {result.items.map((b) => <BookRow key={b.id} book={b} />)}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
+// 지역 선택 + 이름/주소 검색. 지역 전체 목록을 받아서 화면에서 거름
+function LibrarySearch({ params, setParams }) {
+  const q = params.get('q') || ''
+  const region = params.get('region') || '11'
+  const { state, toggleLibrary } = useReading()
+  const [regions, setRegions] = useState([])
+  const [result, setResult] = useState({ status: 'loading', items: [] })
+  const now = useNow()
+
+  useEffect(() => {
+    getRegions().then(setRegions)
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    setResult({ status: 'loading', items: [] })
+    searchLibraries(q, region)
+      .then((items) => alive && setResult({ status: 'done', items }))
+      .catch((e) => alive && setResult({ status: 'error', items: [], message: e.message }))
+    return () => {
+      alive = false
+    }
+  }, [q, region])
+
+  function update(next) {
+    const merged = { type: 'lib', region, q, ...next }
+    if (!merged.q) delete merged.q
+    setParams(merged)
+  }
+
+  function onSubmit(e) {
+    e.preventDefault()
+    update({ q: new FormData(e.currentTarget).get('q').trim() })
+  }
+
+  return (
+    <>
+      <form onSubmit={onSubmit} className="searchbar">
+        <select value={region} onChange={(e) => update({ region: e.target.value })} aria-label="지역">
+          {regions.map((r) => (
+            <option key={r.code} value={r.code}>{r.name}</option>
+          ))}
+        </select>
+        <input name="q" defaultValue={q} key={q} placeholder="도서관 이름, 동네" />
+        <button className="btn primary">검색</button>
+      </form>
+
+      {result.status === 'loading' && <p className="muted">찾는 중…</p>}
+      {result.status === 'error' && <p className="error">{result.message}</p>}
+      {result.status === 'done' && (
+        <>
+          <p className="muted small">
+            {q ? `‘${q}’ ` : ''}도서관 {result.items.length}곳
+            {result.items.length > LIB_LIMIT && ` · ${LIB_LIMIT}곳까지 표시 (검색어로 좁혀 보세요)`}
+          </p>
+          {result.items.length === 0 && <p className="empty">찾는 도서관이 없어요.</p>}
+          <div className="list">
+            {result.items.slice(0, LIB_LIMIT).map((lib) => {
+              const saved = state.libraries.some((l) => l.code === lib.code)
+              return (
+                <div key={lib.code} className="card lib-item">
+                  <div className="lib-item-head">
+                    <div className="lib-name">
+                      <h3>{lib.name}</h3>
+                      <OpenBadge hours={lib.hours} closed={lib.closed} now={now} />
+                    </div>
+                    <StarButton on={saved} onClick={() => toggleLibrary(lib)} />
+                  </div>
+                  <p className="lib-meta">{lib.address}</p>
+                  {lib.hours && <p className="lib-meta">운영 {lib.hours}</p>}
+                  {lib.closed && <p className="lib-meta">휴관 {lib.closed}</p>}
+                  {(lib.tel || lib.homepage) && (
+                    <div className="lib-links">
+                      {lib.tel && <span>{lib.tel}</span>}
+                      {lib.homepage && (
+                        <a href={lib.homepage} target="_blank" rel="noreferrer">홈페이지 →</a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </>
       )}

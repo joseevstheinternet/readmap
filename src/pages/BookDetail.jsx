@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getBook, getLibrariesWithBook, getPageLogs } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookCover } from '../components/Book.jsx'
+import { StarButton, OpenBadge } from '../components/Icons.jsx'
+import { useNow } from '../lib/useNow.js'
 import { formatDate } from '../lib/utils.js'
 
 export default function BookDetail() {
@@ -13,6 +15,7 @@ export default function BookDetail() {
   const [libs, setLibs] = useState(null)
   const [error, setError] = useState(null)
   const [page, setPage] = useState('')
+  const now = useNow()
 
   useEffect(() => {
     setBook(null)
@@ -73,15 +76,16 @@ export default function BookDetail() {
             return (
               <div key={lib.code} className="lib-row">
                 <div>
-                  <p>{lib.name}</p>
+                  <p className="lib-name">
+                    {lib.name}
+                    <OpenBadge hours={lib.hours} closed={lib.closed} now={now} />
+                  </p>
                   <p className="muted small">{lib.address}</p>
                 </div>
                 <span className={`badge ${lib.available === true ? 'ok' : lib.available === false ? 'no' : ''}`}>
                   {lib.available === true ? '대출 가능' : lib.available === false ? '대출 중' : '확인 불가'}
                 </span>
-                <button className={`star ${saved ? 'on' : ''}`} onClick={() => toggleLibrary(lib)} aria-label="자주 가는 도서관">
-                  {saved ? '★' : '☆'}
-                </button>
+                <StarButton on={saved} onClick={() => toggleLibrary(lib)} />
               </div>
             )
           })}

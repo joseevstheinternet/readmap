@@ -50,10 +50,10 @@ export const mockRegions = [
 ]
 
 export const mockLibraries = [
-  { code: 'L01', name: '서울도서관', address: '서울 중구' },
-  { code: 'L02', name: '마포중앙도서관', address: '서울 마포구' },
-  { code: 'L03', name: '정독도서관', address: '서울 종로구' },
-  { code: 'L04', name: '남산도서관', address: '서울 용산구' },
+  { code: 'L01', name: '서울도서관', address: '서울 중구', hours: '평일 09:00~21:00, 주말 09:00~18:00', closed: '매주 월요일, 법정공휴일' },
+  { code: 'L02', name: '마포중앙도서관', address: '서울 마포구', hours: '자료실 09:00~22:00 / 열람실 07:00~23:00', closed: '둘째·넷째 월요일' },
+  { code: 'L03', name: '정독도서관', address: '서울 종로구', hours: '09:00~18:00', closed: '첫째·셋째 수요일' },
+  { code: 'L04', name: '남산도서관', address: '서울 용산구', hours: '평일 09:00~22:00, 주말 09:00~17:00', closed: '매주 금요일' },
 ]
 
 // 다른 사용자 페이지 로그 (색으로만 표시되는 익명 기록)

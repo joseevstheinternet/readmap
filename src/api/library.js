@@ -118,8 +118,30 @@ export async function searchBooks(keyword) {
     const q = keyword.trim()
     return mockBooks.filter((b) => [b.title, b.author, b.genre, ...b.tags].some((t) => t.includes(q)))
   }
-  const r = await call('srchBooks', { keyword, pageSize: 20 })
-  return (r.docs || []).map((d) => toBook(d.doc))
+  // keyword는 단어 단위로 느슨하게 걸려서 엉뚱한 책이 섞임 → 제목·저자로 따로 찾고 합침
+  const q = keyword.trim()
+  const opts = { pageSize: 20, sort: 'loan', order: 'desc' }
+  const safe = (p) => p.then((r) => (r.docs || []).map((d) => toBook(d.doc))).catch(() => [])
+  const [byTitle, byAuthor] = await Promise.all([
+    safe(call('srchBooks', { ...opts, title: q })),
+    safe(call('srchBooks', { ...opts, author: q, pageSize: 10 })),
+  ])
+  let books = dedupe([...byTitle, ...byAuthor])
+  if (books.length === 0) books = await safe(call('srchBooks', { keyword: q, pageSize: 20 }))
+  return rankByTitle(books, q)
+}
+
+function dedupe(books) {
+  const seen = new Set()
+  return books.filter((b) => !seen.has(b.id) && seen.add(b.id))
+}
+
+// 제목이 검색어와 같으면 맨 위, 제목에 포함되면 그다음, 나머지는 원래 순서
+function rankByTitle(books, q) {
+  const norm = (s) => s.replace(/\s+/g, '')
+  const nq = norm(q)
+  const score = (b) => (norm(b.title) === nq ? 0 : norm(b.title).includes(nq) ? 1 : 2)
+  return books.map((b, i) => [b, i]).sort((x, y) => score(x[0]) - score(y[0]) || x[1] - y[1]).map(([b]) => b)
 }
 
 export async function getBook(id) {
@@ -142,7 +164,13 @@ export async function getLibrariesWithBook(id, region = '11') {
     return mockLibraries.map((lib) => ({ ...lib, available: hash(id + lib.code) % 2 === 0 }))
   }
   const r = await call('libSrchByBook', { isbn: id, region, pageSize: 5 })
-  const libs = (r.libs || []).map(({ lib }) => ({ code: lib.libCode, name: lib.libName, address: lib.address }))
+  const libs = (r.libs || []).map(({ lib }) => ({
+    code: lib.libCode,
+    name: decodeEntities(lib.libName || ''),
+    address: decodeEntities(lib.address || ''),
+    hours: decodeEntities(lib.operatingTime || ''),
+    closed: decodeEntities(lib.closed || ''),
+  }))
   return Promise.all(
     libs.map(async (lib) => {
       try {
@@ -153,6 +181,28 @@ export async function getLibrariesWithBook(id, region = '11') {
       }
     })
   )
+}
+
+// 도서관 검색: 지역 도서관 전체를 받아서 이름·주소로 거름 (정보나루 libSrch엔 키워드 검색이 없음)
+export async function searchLibraries(keyword = '', region = '11') {
+  const q = keyword.trim()
+  const match = (lib) => !q || lib.name.includes(q) || lib.address.includes(q)
+  if (USE_MOCK) {
+    await wait()
+    return region === '11' ? mockLibraries.filter(match) : []
+  }
+  const r = await call('libSrch', { region, pageSize: 500 })
+  return (r.libs || [])
+    .map(({ lib }) => ({
+      code: lib.libCode,
+      name: decodeEntities(lib.libName || ''),
+      address: decodeEntities(lib.address || ''),
+      tel: lib.tel || '',
+      homepage: lib.homepage ? (/^https?:\/\//.test(lib.homepage) ? lib.homepage : `http://${lib.homepage}`) : '',
+      hours: decodeEntities(lib.operatingTime || ''),
+      closed: decodeEntities(lib.closed || ''),
+    }))
+    .filter(match)
 }
 
 // 지역 목록 (지역 코드 + 타일맵 위치)
