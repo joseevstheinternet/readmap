@@ -198,12 +198,15 @@ blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); b
 
 /* 색 고르기 모달 */
 .modal-bg { position: fixed; inset: 0; background: rgba(42, 38, 34, 0.5); display: grid; place-items: center; padding: 20px; z-index: 10; }
-.modal { background: var(--paper); border-radius: 18px; padding: 22px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+/* 테마 변수를 고정값으로 덮어써서 다크 모드에서도 흰 배경 + 먹색 글자 */
+.modal { --ink: #1d1b19; --paper: #fffdf8; --bg: #f4f1ec; --muted: #6f6a63; --line: #ddd5c8;
+  color: var(--ink); background: var(--paper); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); border-radius: 18px; padding: 22px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
 .modal h2 { font-size: 18px; }
 .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.swatch { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; }
-.swatch.on { border-color: var(--ink); }
-.swatch.custom { display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; position: relative; cursor: pointer; border: 3px dashed var(--line); }
+.swatch { aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.1); padding: 0; }
+.swatch.on { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+.swatch.custom { display: grid; place-items: center; color: var(--muted); font-weight: 400; font-size: 24px; position: relative; cursor: pointer; border: 2px dashed var(--muted); }
+.swatch.custom.on { border-style: solid; border-color: rgba(0, 0, 0, 0.1); }
 .swatch.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
 /* 테마 전환 */
