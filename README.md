@@ -16,11 +16,11 @@ npm run dev
 ## 실제 API 연결
 
 1. `.env.example` 복사해서 `.env` 생성
-2. `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY=<정보나루 인증키>` 입력
+2. `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY=<정보나루 인증키>`, `ALADIN_TTB_KEY=<알라딘 TTB 키>` 입력
 3. `npm run dev` 재시작
 
 인증키는 클라이언트에 노출하지 않음. dev에서는 Vite 프록시(`vite.config.js`), prod에서는 Netlify 함수(`netlify/functions/library.mjs`)가 키를 붙여서 대신 요청.
-Netlify 배포 시 사이트 환경변수에 `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY` 설정.
+Netlify 배포 시 환경변수에 `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `ALADIN_TTB_KEY` 설정. 책 쪽수는 알라딘 API(`netlify/functions/aladin.mjs`)에서 가져옴.
 
 ## 구조
 

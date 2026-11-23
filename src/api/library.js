@@ -151,10 +151,46 @@ export async function getBook(id) {
     if (!book) throw new Error('책 정보를 찾을 수 없습니다.')
     return book
   }
-  const r = await call('srchDtlList', { isbn13: id, loaninfoYN: 'N' })
+  // 정보나루엔 쪽수가 없어서 알라딘에서 같이 가져옴 (실패해도 책 정보는 보여줌)
+  const [r, pages] = await Promise.all([
+    call('srchDtlList', { isbn13: id, loaninfoYN: 'N' }),
+    getPageCount(id).catch(() => null),
+  ])
   const book = r.detail?.[0]?.book
   if (!book) throw new Error('책 정보를 찾을 수 없습니다.')
-  return toBook(book)
+  return { ...toBook(book), pages }
+}
+
+// 알라딘 ItemLookUp → subInfo.itemPage. 쪽수는 안 바뀌니 localStorage에 기한 없이 저장
+const PAGE_CACHE = 'readmap:pages:'
+export async function getPageCount(isbn) {
+  if (!isbn) return null
+  try {
+    const hit = localStorage.getItem(PAGE_CACHE + isbn)
+    if (hit) return Number(hit) || null
+  } catch {
+    /* 저장소 못 쓰면 그냥 요청 */
+  }
+
+  const res = await fetch(`/api/aladin?isbn=${encodeURIComponent(isbn)}`)
+  if (!res.ok) return null
+  // 알라딘 js 응답은 끝에 ;가 붙거나 \' 같은 JSON에 없는 이스케이프가 섞일 수 있음
+  const text = (await res.text()).trim().replace(/;$/, '').replace(/\\'/g, "'")
+  let data
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return null
+  }
+  const pages = Number(data?.item?.[0]?.subInfo?.itemPage) || null
+  if (pages) {
+    try {
+      localStorage.setItem(PAGE_CACHE + isbn, String(pages))
+    } catch {
+      /* 용량 초과 등은 무시 */
+    }
+  }
+  return pages
 }
 
 // 소장 도서관 + 대출 가능 여부
