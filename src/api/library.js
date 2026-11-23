@@ -161,6 +161,16 @@ export async function getBook(id) {
   return { ...toBook(book), pages }
 }
 
+export async function getRecommendations(isbn) {
+  if (USE_MOCK) {
+    await wait(150)
+    return mockBooks.filter((b) => b.id !== isbn).slice(0, 6)
+  }
+  
+  const r = await call('usageAnalysisList', { isbn13: isbn })
+  return (r.docs || []).map((d) => toBook(d.book))
+}
+
 // 국립중앙도서관 ISBN 서지정보 → docs[0].PAGE (예: "312 p."). 쪽수는 안 바뀌니 localStorage에 기한 없이 저장
 const PAGE_CACHE = 'readmap:pages:'
 

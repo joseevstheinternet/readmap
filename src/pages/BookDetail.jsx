@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getBook, getLibrariesWithBook, getReviews } from '../api/library.js'
+import { getBook, getLibrariesWithBook, getReviews, getRecommendations } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
-import { BookCover } from '../components/Book.jsx'
+import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
 import { StarButton, OpenBadge } from '../components/Icons.jsx'
 import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
 import { useNow } from '../lib/useNow.js'
@@ -14,6 +14,7 @@ export default function BookDetail() {
   const { state, addFinished, updateFinished, logPage, toggleLibrary } = useReading()
   const [book, setBook] = useState(null)
   const [libs, setLibs] = useState(null)
+  const [recs, setRecs] = useState(null)
   const [error, setError] = useState(null)
   const [editing, setEditing] = useState(false)
   const [page, setPage] = useState('')
@@ -24,11 +25,13 @@ export default function BookDetail() {
   useEffect(() => {
     setBook(null)
     setLibs(null)
+    setRecs(null)
     setError(null)
     setEditing(false)
     setLogOpen(false)
     getBook(id).then(setBook).catch((e) => setError(e.message))
     getLibrariesWithBook(id).then(setLibs).catch(() => setLibs([]))
+    getRecommendations(id).then(setRecs).catch(() => setRecs([]))
   }, [id])
 
   if (error) return <p className="error">{error}</p>
@@ -170,6 +173,15 @@ export default function BookDetail() {
           </ul>
         )}
       </section>
+
+      {recs?.length > 0 && (
+        <section>
+          <h2>함께 빌린 책</h2>
+          <Shelf>
+            {recs.map((b) => <ShelfItem key={b.id} book={b} />)}
+          </Shelf>
+        </section>
+      )}
     </>
   )
 }

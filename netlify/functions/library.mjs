@@ -1,6 +1,6 @@
 // prod: 브라우저 → /api/library/<endpoint> → 이 함수 → 정보나루
 // 인증키는 Netlify 환경변수(LIBRARY_AUTH_KEY)에만 둠
-const ALLOWED = ['loanItemSrch', 'srchBooks', 'srchDtlList', 'libSrchByBook', 'bookExist', 'recommandList', 'libSrch']
+const ALLOWED = ['loanItemSrch', 'srchBooks', 'srchDtlList', 'libSrchByBook', 'bookExist', 'recommandList', 'libSrch', 'usageAnalysisList']
 
 export default async (req, context) => {
   const { endpoint } = context.params
