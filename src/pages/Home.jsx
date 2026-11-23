@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPopularBooks, getRegionGenres } from '../api/library.js'
+import { getPopularBooks, getRegions, getRegionGenres, USE_MOCK } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { ShelfItem } from '../components/Book.jsx'
 
@@ -10,12 +10,18 @@ export default function Home() {
   const [popular, setPopular] = useState(null)
   const [error, setError] = useState(null)
   const [regions, setRegions] = useState([])
-  const [selected, setSelected] = useState('서울')
+  const [selected, setSelected] = useState('11') // 지역 코드 (11 = 서울)
+  const [genres, setGenres] = useState(null)
 
   useEffect(() => {
     getPopularBooks().then(setPopular).catch((e) => setError(e.message))
-    getRegionGenres().then(setRegions)
+    getRegions().then(setRegions)
   }, [])
+
+  useEffect(() => {
+    setGenres(null)
+    getRegionGenres(selected).then(setGenres).catch(() => setGenres([]))
+  }, [selected])
 
   // 개인화: 마지막 완독 책 장르 기준 추천
   const lastGenre = state.finished.at(-1)?.genre
@@ -24,7 +30,8 @@ export default function Home() {
       ? popular.filter((b) => b.genre === lastGenre && !state.finished.some((f) => f.id === b.id)).slice(0, 6)
       : []
 
-  const region = regions.find((r) => r.name === selected)
+  const region = regions.find((r) => r.code === selected)
+  const maxPct = Math.max(1, ...(genres || []).map(([, pct]) => pct))
 
   function onSearch(e) {
     e.preventDefault()
@@ -69,9 +76,9 @@ export default function Home() {
             {regions.map((r) => (
               <button
                 key={r.code}
-                className={`tile ${r.name === selected ? 'on' : ''}`}
+                className={`tile ${r.code === selected ? 'on' : ''}`}
                 style={{ gridColumn: r.col + 1, gridRow: r.row + 1 }}
-                onClick={() => setSelected(r.name)}
+                onClick={() => setSelected(r.code)}
               >
                 {r.name}
               </button>
@@ -80,17 +87,19 @@ export default function Home() {
           {region && (
             <div className="card region-card">
               <p className="muted small">{region.name}에서 많이 빌린 장르</p>
-              {region.genres.map(([genre, pct], i) => (
+              {!genres && <p className="muted small">불러오는 중…</p>}
+              {genres?.length === 0 && <p className="muted small">데이터가 없어요.</p>}
+              {genres?.map(([genre, pct], i) => (
                 <div key={genre} className="bar-row">
                   <span>{genre}</span>
-                  <div className="bar"><i style={{ width: `${pct * 2}%`, opacity: 1 - i * 0.25 }} /></div>
+                  <div className="bar"><i style={{ width: `${(pct / maxPct) * 100}%`, opacity: 1 - i * 0.25 }} /></div>
                   <b>{pct}%</b>
                 </div>
               ))}
             </div>
           )}
         </div>
-        <p className="note">지역 장르는 아직 예시 데이터예요.</p>
+        <p className="note">{USE_MOCK ? '지역 장르는 아직 예시 데이터예요.' : '지역별 인기 대출 상위 100권 기준'}</p>
       </section>
     </>
   )

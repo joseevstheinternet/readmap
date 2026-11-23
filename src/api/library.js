@@ -80,10 +80,35 @@ export async function getLibrariesWithBook(id, region = '11') {
   )
 }
 
-// TODO: 지역별 강세 장르 실데이터 연결 (지금은 목업)
-export async function getRegionGenres() {
-  await wait(100)
+// 지역 목록 (지역 코드 + 타일맵 위치)
+export async function getRegions() {
   return mockRegions
+}
+
+// 지역별 강세 장르: 그 지역 인기 대출 상위 100권의 KDC 대분류 비율 (상위 3개)
+const regionCache = {}
+export async function getRegionGenres(code) {
+  if (USE_MOCK) {
+    await wait(100)
+    return mockRegions.find((r) => r.code === code)?.genres || []
+  }
+  if (regionCache[code]) return regionCache[code]
+
+  const r = await call('loanItemSrch', { region: code, pageSize: 100 })
+  const docs = (r.docs || []).map((d) => d.doc)
+  const counts = {}
+  for (const d of docs) {
+    const genre = d.class_nm?.split('>')[0]?.trim()
+    if (genre) counts[genre] = (counts[genre] || 0) + 1
+  }
+  const total = docs.length || 1
+  const result = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([genre, n]) => [genre, Math.round((n / total) * 100)])
+
+  regionCache[code] = result
+  return result
 }
 
 // TODO: Firebase 붙이면 실제 로그로 교체
