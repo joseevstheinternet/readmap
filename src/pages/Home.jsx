@@ -31,7 +31,7 @@ export default function Home() {
       : []
 
   const region = regions.find((r) => r.code === selected)
-  const maxPct = Math.max(1, ...(genres || []).map(([, pct]) => pct))
+  const maxPct = Math.max(1, ...(genres?.top || []).map(([, pct]) => pct))
 
   function onSearch(e) {
     e.preventDefault()
@@ -88,14 +88,26 @@ export default function Home() {
             <div className="card region-card">
               <p className="muted small">{region.name}에서 많이 빌린 장르</p>
               {!genres && <p className="muted small">불러오는 중…</p>}
-              {genres?.length === 0 && <p className="muted small">데이터가 없어요.</p>}
-              {genres?.map(([genre, pct], i) => (
+              {genres?.top.length === 0 && <p className="muted small">데이터가 없어요.</p>}
+              {genres?.top.map(([genre, pct], i) => (
                 <div key={genre} className="bar-row">
                   <span>{genre}</span>
                   <div className="bar"><i style={{ width: `${(pct / maxPct) * 100}%`, opacity: 1 - i * 0.25 }} /></div>
                   <b>{pct}%</b>
                 </div>
               ))}
+              {genres?.sub && (
+                <div className="sub-genres">
+                  <p className="muted small">{genres.sub.genre} 안에서는</p>
+                  {genres.sub.items.map(([name, pct]) => (
+                    <div key={name} className="bar-row sub">
+                      <span>{name}</span>
+                      <div className="bar"><i style={{ width: `${pct}%` }} /></div>
+                      <b>{pct}%</b>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

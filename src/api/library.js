@@ -86,27 +86,46 @@ export async function getRegions() {
 }
 
 // 지역별 강세 장르: 그 지역 인기 대출 상위 100권의 KDC 대분류 비율 (상위 3개)
+// 1위 장르가 DOMINANT_PCT% 이상이면 그 장르를 한 단계 세분한 상위 3개도 같이 반환
+// 반환값: { top: [[장르, %]...], sub: { genre, items: [[세부장르, 장르 내 %]...] } | null }
+const DOMINANT_PCT = 50
 const regionCache = {}
+
+function topN(counts, total, n = 3) {
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([name, c]) => [name, Math.round((c / total) * 100)])
+}
+
 export async function getRegionGenres(code) {
   if (USE_MOCK) {
     await wait(100)
-    return mockRegions.find((r) => r.code === code)?.genres || []
+    return { top: mockRegions.find((r) => r.code === code)?.genres || [], sub: null }
   }
   if (regionCache[code]) return regionCache[code]
 
   const r = await call('loanItemSrch', { region: code, pageSize: 100 })
-  const docs = (r.docs || []).map((d) => d.doc)
+  // class_nm 예: "문학 > 한국문학 > 소설"
+  const paths = (r.docs || []).map((d) => (d.doc.class_nm || '').split('>').map((s) => s.trim()))
   const counts = {}
-  for (const d of docs) {
-    const genre = d.class_nm?.split('>')[0]?.trim()
+  for (const [genre] of paths) {
     if (genre) counts[genre] = (counts[genre] || 0) + 1
   }
-  const total = docs.length || 1
-  const result = Object.entries(counts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([genre, n]) => [genre, Math.round((n / total) * 100)])
+  const top = topN(counts, paths.length || 1)
 
+  let sub = null
+  const [first] = top
+  if (first && first[1] >= DOMINANT_PCT) {
+    const subCounts = {}
+    for (const [genre, detail] of paths) {
+      if (genre === first[0] && detail) subCounts[detail] = (subCounts[detail] || 0) + 1
+    }
+    const items = topN(subCounts, counts[first[0]])
+    if (items.length > 0) sub = { genre: first[0], items }
+  }
+
+  const result = { top, sub }
   regionCache[code] = result
   return result
 }

@@ -81,6 +81,11 @@ h1, h2, h3, p { margin: 0; }
 .bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
 .bar-row b { font-size: 12px; text-align: right; }
+.sub-genres { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.bar-row.sub { font-size: 12px; color: var(--muted); }
+.bar-row.sub .bar { height: 5px; }
+.bar-row.sub .bar i { background: var(--muted); }
+.bar-row.sub b { font-weight: 500; }
 
 /* 목록 */
 .list { display: flex; flex-direction: column; gap: 4px; }
