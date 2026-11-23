@@ -151,7 +151,7 @@ export async function getBook(id) {
     if (!book) throw new Error('책 정보를 찾을 수 없습니다.')
     return book
   }
-  // 정보나루엔 쪽수가 없어서 알라딘에서 같이 가져옴 (실패해도 책 정보는 보여줌)
+  // 정보나루엔 쪽수가 없어서 국립중앙도서관 서지정보에서 같이 가져옴 (실패해도 책 정보는 보여줌)
   const [r, pages] = await Promise.all([
     call('srchDtlList', { isbn13: id, loaninfoYN: 'N' }),
     getPageCount(id).catch(() => null),
@@ -161,8 +161,17 @@ export async function getBook(id) {
   return { ...toBook(book), pages }
 }
 
-// 알라딘 ItemLookUp → subInfo.itemPage. 쪽수는 안 바뀌니 localStorage에 기한 없이 저장
+// 국립중앙도서관 ISBN 서지정보 → docs[0].PAGE (예: "312 p."). 쪽수는 안 바뀌니 localStorage에 기한 없이 저장
 const PAGE_CACHE = 'readmap:pages:'
+
+// "xii, 312 p." 같은 표기에서 가장 큰 숫자를 쪽수로 봄
+export function parsePages(value) {
+  const nums = String(value || '').match(/\d+/g)
+  if (!nums) return null
+  const n = Math.max(...nums.map(Number))
+  return n > 0 && n < 10000 ? n : null
+}
+
 export async function getPageCount(isbn) {
   if (!isbn) return null
   try {
@@ -172,17 +181,10 @@ export async function getPageCount(isbn) {
     /* 저장소 못 쓰면 그냥 요청 */
   }
 
-  const res = await fetch(`/api/aladin?isbn=${encodeURIComponent(isbn)}`)
+  const res = await fetch(`/api/seoji?isbn=${encodeURIComponent(isbn)}`)
   if (!res.ok) return null
-  // 알라딘 js 응답은 끝에 ;가 붙거나 \' 같은 JSON에 없는 이스케이프가 섞일 수 있음
-  const text = (await res.text()).trim().replace(/;$/, '').replace(/\\'/g, "'")
-  let data
-  try {
-    data = JSON.parse(text)
-  } catch {
-    return null
-  }
-  const pages = Number(data?.item?.[0]?.subInfo?.itemPage) || null
+  const data = await res.json().catch(() => null)
+  const pages = parsePages(data?.docs?.[0]?.PAGE)
   if (pages) {
     try {
       localStorage.setItem(PAGE_CACHE + isbn, String(pages))
