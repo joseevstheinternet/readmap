@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { getPopularBooks, getRegionGenres } from '../api/library.js'
+import { useReading } from '../store/reading.jsx'
+import { ShelfItem } from '../components/Book.jsx'
+
+export default function Home() {
+  const navigate = useNavigate()
+  const { state } = useReading()
+  const [popular, setPopular] = useState(null)
+  const [error, setError] = useState(null)
+  const [regions, setRegions] = useState([])
+  const [selected, setSelected] = useState('서울')
+
+  useEffect(() => {
+    getPopularBooks().then(setPopular).catch((e) => setError(e.message))
+    getRegionGenres().then(setRegions)
+  }, [])
+
+  // 개인화: 마지막 완독 책 장르 기준 추천
+  const lastGenre = state.finished.at(-1)?.genre
+  const forYou =
+    popular && lastGenre
+      ? popular.filter((b) => b.genre === lastGenre && !state.finished.some((f) => f.id === b.id)).slice(0, 6)
+      : []
+
+  const region = regions.find((r) => r.name === selected)
+
+  function onSearch(e) {
+    e.preventDefault()
+    const q = new FormData(e.currentTarget).get('q').trim()
+    if (q) navigate(`/search?q=${encodeURIComponent(q)}`)
+  }
+
+  return (
+    <>
+      <header className="home-head">
+        <h1 className="logo">READMAP</h1>
+        <span className="me-dot" style={{ background: state.color || '#ccc' }} />
+      </header>
+
+      <form onSubmit={onSearch} className="searchbar">
+        <input name="q" placeholder="책 제목, 저자로 찾기" />
+        <button className="btn primary">검색</button>
+      </form>
+
+      {forYou.length > 0 && (
+        <section>
+          <h2>‘{lastGenre}’ 좋아하셨다면</h2>
+          <div className="shelf">
+            {forYou.map((b) => <ShelfItem key={b.id} book={b} />)}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <h2>요즘 도서관에서 많이 빌린 책</h2>
+        {error && <p className="error">{error}</p>}
+        {!popular && !error && <p className="muted">불러오는 중…</p>}
+        <div className="shelf">
+          {popular?.slice(0, 10).map((b, i) => <ShelfItem key={b.id} book={b} rank={i + 1} />)}
+        </div>
+      </section>
+
+      <section>
+        <h2>지역별 강세 장르</h2>
+        <div className="region-wrap">
+          <div className="tilemap">
+            {regions.map((r) => (
+              <button
+                key={r.code}
+                className={`tile ${r.name === selected ? 'on' : ''}`}
+                style={{ gridColumn: r.col + 1, gridRow: r.row + 1 }}
+                onClick={() => setSelected(r.name)}
+              >
+                {r.name}
+              </button>
+            ))}
+          </div>
+          {region && (
+            <div className="card region-card">
+              <p className="muted small">{region.name}에서 많이 빌린 장르</p>
+              {region.genres.map(([genre, pct], i) => (
+                <div key={genre} className="bar-row">
+                  <span>{genre}</span>
+                  <div className="bar"><i style={{ width: `${pct * 2}%`, opacity: 1 - i * 0.25 }} /></div>
+                  <b>{pct}%</b>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <p className="note">지역 장르는 아직 예시 데이터예요.</p>
+      </section>
+    </>
+  )
+}

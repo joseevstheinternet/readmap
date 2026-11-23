@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useReading } from '../store/reading.jsx'
+import { BookTower } from '../components/BookTower.jsx'
+import { exportSvgAsPng, formatDate } from '../lib/utils.js'
+
+const filters = [
+  { key: 'all', label: '전체' },
+  { key: 'year', label: '올해' },
+  { key: 'month', label: '이번 달' },
+]
+
+export default function MyReading() {
+  const { state, setColor, fillSample, removeFinished, toggleLibrary } = useReading()
+  const [filter, setFilter] = useState('all')
+  const [hex, setHex] = useState(state.color || '')
+  const towerRef = useRef(null)
+
+  useEffect(() => setHex(state.color || ''), [state.color])
+
+  const now = new Date()
+  const books = state.finished.filter((b) => {
+    const d = new Date(b.date)
+    if (filter === 'year') return d.getFullYear() === now.getFullYear()
+    if (filter === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+    return true
+  })
+  const totalPages = books.reduce((sum, b) => sum + (b.pages || 0), 0)
+  const heightCm = (totalPages * 0.0065).toFixed(1) // 한 쪽 ≈ 0.065mm 기준 어림값
+
+  function saveHex(e) {
+    e.preventDefault()
+    if (/^#[0-9a-fA-F]{6}$/.test(hex)) setColor(hex.toLowerCase())
+    else setHex(state.color || '')
+  }
+
+  return (
+    <>
+      <h1 className="page-title">나의 독서</h1>
+
+      <section className="card tower-card">
+        <div className="seg">
+          {filters.map((f) => (
+            <button key={f.key} className={filter === f.key ? 'on' : ''} onClick={() => setFilter(f.key)}>{f.label}</button>
+          ))}
+        </div>
+
+        {books.length > 0 ? (
+          <>
+            <BookTower ref={towerRef} books={books} baseColor={state.color} />
+            <div className="stats">
+              <div><b>{books.length}</b><span>권</span></div>
+              <div><b>{totalPages.toLocaleString()}</b><span>쪽</span></div>
+              <div><b>{heightCm}</b><span>cm 높이</span></div>
+            </div>
+            <button className="btn full" onClick={() => exportSvgAsPng(towerRef.current, 'readmap-책탑.png')}>
+              이미지로 저장
+            </button>
+          </>
+        ) : (
+          <div className="empty">
+            <p>아직 쌓인 책이 없어요.</p>
+            <p className="muted small">책 상세에서 ‘다 읽었어요’를 누르면 여기에 쌓여요.</p>
+            {state.finished.length === 0 && (
+              <button className="btn" onClick={fillSample}>샘플 기록으로 미리보기</button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h3>나의 색</h3>
+        <form onSubmit={saveHex} className="color-row">
+          <span className="dot big" style={{ background: state.color }} />
+          <input value={hex} onChange={(e) => setHex(e.target.value)} onBlur={saveHex} maxLength={7} spellCheck={false} />
+          <input type="color" value={state.color || '#000000'} onChange={(e) => setColor(e.target.value)} aria-label="색 고르기" />
+        </form>
+        <p className="muted small">다른 사람에게는 색 원만 보이고, 코드는 나만 볼 수 있어요.</p>
+      </section>
+
+      <section>
+        <h2>다 읽은 책</h2>
+        {state.finished.length === 0 && <p className="muted small">아직 없어요.</p>}
+        <ul className="finished">
+          {[...state.finished].reverse().map((b) => (
+            <li key={b.id}>
+              <span className="spine" style={{ background: b.coverColor }} />
+              <Link to={`/book/${b.id}`}>{b.title}</Link>
+              <span className="muted small">{formatDate(b.date)}</span>
+              <button className="x" onClick={() => removeFinished(b.id)} aria-label="삭제">×</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>자주 가는 도서관</h2>
+        {state.libraries.length === 0 && <p className="muted small">책 상세에서 ☆를 누르면 저장돼요.</p>}
+        <ul className="finished">
+          {state.libraries.map((l) => (
+            <li key={l.code}>
+              <span>{l.name}</span>
+              <span className="muted small">{l.address}</span>
+              <button className="x" onClick={() => toggleLibrary(l)} aria-label="삭제">×</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  )
+}
