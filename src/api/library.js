@@ -1,5 +1,5 @@
 // 데이터 접근은 전부 여기서. 목업/실제 API 분기도 여기서만 처리
-import { mockBooks, mockRegions, mockLibraries, mockReviews } from '../data/mock.js'
+import { mockBooks, mockRegions, mockLibraries, mockReviews, mockUsage } from '../data/mock.js'
 import { hash } from '../lib/utils.js'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
@@ -29,6 +29,9 @@ function writeCache(key, value) {
   }
 }
 
+// 진행 중인 요청: 같은 요청이 동시에 여러 번 불리면 하나만 보내고 결과를 나눠 씀
+const inflight = new Map()
+
 async function call(endpoint, params = {}) {
   const qs = new URLSearchParams(params).toString()
   const key = `readmap:api:${endpoint}?${qs}`
@@ -38,12 +41,21 @@ async function call(endpoint, params = {}) {
     const cached = readCache(key)
     if (cached) return cached
   }
+  if (inflight.has(key)) return inflight.get(key)
 
-  const res = await fetch(`/api/library/${endpoint}?${qs}`)
-  if (!res.ok) throw new Error(`정보나루 요청 실패 (${res.status})`)
-  const data = await res.json()
-  if (useCache && data.response && !data.response.error) writeCache(key, data.response)
-  return data.response
+  const request = (async () => {
+    const res = await fetch(`/api/library/${endpoint}?${qs}`)
+    if (!res.ok) throw new Error(`정보나루 요청 실패 (${res.status})`)
+    const data = await res.json()
+    if (useCache && data.response && !data.response.error) writeCache(key, data.response)
+    return data.response
+  })()
+  inflight.set(key, request)
+  try {
+    return await request
+  } finally {
+    inflight.delete(key)
+  }
 }
 
 // "지은이: 히가시노 게이고 ;옮긴이: 양윤옥" → "히가시노 게이고"
@@ -168,7 +180,64 @@ export async function getRecommendations(isbn) {
   }
   
   const r = await call('usageAnalysisList', { isbn13: isbn })
-  return (r.docs || []).map((d) => toBook(d.book))
+  return (r.coLoanBooks || []).map((d) => toBook(d.book))
+}
+
+// 이 책을 빌린 사람들: 연령·성별 분포, 키워드, 월별 대출 추이 (usageAnalysisList 하나로 전부)
+// 같은 요청을 getRecommendations도 쓰지만 call()의 캐시·중복 방지 덕분에 호출은 한 번
+const AGE_ORDER = ['청소년', '20대', '30대', '40대', '50대', '60대이상', '기타']
+
+export async function getBookStats(isbn) {
+  if (USE_MOCK) {
+    await wait(200)
+    return parseBookStats(mockUsage(isbn))
+  }
+  const r = await call('usageAnalysisList', { isbn13: isbn })
+  return parseBookStats(r)
+}
+
+export function parseBookStats(r) {
+  // 연령이 빈 값("")인 그룹이 여럿 옴 → '기타'로 합침
+  const sums = {}
+  const ranks = []
+  for (const { loanGrp: g } of r.loanGrps || []) {
+    const age = g.age || '기타'
+    const key = `${age}|${g.gender}`
+    sums[key] = (sums[key] || 0) + Number(g.loanCnt || 0)
+    // ranking: 그 그룹이 빌린 책 중 이 책의 순위
+    if (age !== '기타' && Number(g.ranking) > 0) ranks.push({ age, gender: g.gender, ranking: Number(g.ranking) })
+  }
+  const total = Object.values(sums).reduce((a, b) => a + b, 0)
+
+  const pct = (age, gender) => (total ? Math.round(((sums[`${age}|${gender}`] || 0) / total) * 1000) / 10 : 0)
+  const rows = AGE_ORDER.filter((age) => sums[`${age}|남성`] || sums[`${age}|여성`]).map((age) => ({
+    age,
+    male: pct(age, '남성'),
+    female: pct(age, '여성'),
+  }))
+  const top = Object.entries(sums)
+    .filter(([key]) => !key.startsWith('기타|'))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([key]) => {
+      const [age, gender] = key.split('|')
+      return { age, gender, pct: pct(age, gender) }
+    })
+  const bestRanks = ranks.filter((g) => g.ranking <= 3).sort((a, b) => a.ranking - b.ranking).slice(0, 3)
+
+  const keywords = (r.keywords || [])
+    .map(({ keyword: k }) => ({ word: decodeEntities(k.word || ''), weight: Number(k.weight || 0) }))
+    .filter((k) => k.word)
+    .slice(0, 20)
+
+  const history = (r.loanHistory || []).map(({ loan: l }) => ({
+    month: l.month,
+    label: (l.month.match(/(\d+)월/) || [])[1] ? `${Number(l.month.match(/(\d+)월/)[1])}월` : l.month,
+    loanCnt: Number(l.loanCnt || 0),
+  }))
+
+  if (!total && !keywords.length && !history.length) return null
+  return { rows, top, bestRanks, keywords, history }
 }
 
 // 국립중앙도서관 ISBN 서지정보 → docs[0].PAGE (예: "312 p."). 쪽수는 안 바뀌니 localStorage에 기한 없이 저장

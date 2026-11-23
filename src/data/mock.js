@@ -86,3 +86,26 @@ export function sampleFinished() {
     date: new Date(Date.now() - i * 45 * 86400000).toISOString(),
   }))
 }
+
+// 이 책을 빌린 사람들 (정보나루 usageAnalysisList 응답과 같은 모양의 예시)
+export function mockUsage(bookId) {
+  const book = mockBooks.find((b) => b.id === bookId)
+  const ages = ['청소년', '20대', '30대', '40대', '50대', '60대이상']
+  const loanGrps = []
+  ages.forEach((age, i) => {
+    for (const gender of ['남성', '여성']) {
+      const h = hash(bookId + age + gender)
+      const base = [40, 90, 130, 120, 70, 35][i] * (gender === '여성' ? 1.6 : 1)
+      loanGrps.push({ loanGrp: { age, gender, loanCnt: Math.round(base * (0.6 + (h % 80) / 100)), ranking: 1 + (h % 40) } })
+    }
+  })
+  const words = [...(book?.tags || []), book?.genre, book?.author].filter(Boolean)
+  const keywords = words.map((word, i) => ({ keyword: { word, weight: String(12 - i * 2) } }))
+  const now = new Date()
+  const loanHistory = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 12 + i, 1)
+    const h = hash(bookId + i)
+    return { loan: { month: `${d.getFullYear()}년 ${String(d.getMonth() + 1).padStart(2, '0')}월`, loanCnt: 200 + (h % 300), ranking: 1 + (h % 20) } }
+  })
+  return { loanGrps, keywords, loanHistory }
+}

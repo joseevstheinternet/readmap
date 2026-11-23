@@ -234,3 +234,34 @@ body, .tabbar, .card, .btn { transition: background-color 0.3s, color 0.3s, bord
 [data-mode='dark'] .badge.no, [data-mode='dark'] .open-badge.closed, [data-mode='dark'] .open-badge.dayoff { background: rgba(230, 120, 100, 0.16); color: #f2a796; }
 [data-mode='dark'] .badge, [data-mode='dark'] .tag, [data-mode='dark'] .open-badge.unknown { background: var(--line); }
 [data-mode='dark'] .cover { box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.4); }
+
+/* 이 책을 빌린 사람들 */
+:root { --male: #7fa6ee; --female: #ee8e8e; }
+.stats-block { display: flex; flex-direction: column; gap: 16px; }
+.gender-age { display: flex; flex-direction: column; gap: 8px; }
+.ga-top { display: flex; justify-content: space-around; gap: 8px; padding-bottom: 8px; font-size: 15px; }
+.ga-top b { font-weight: 800; margin-right: 4px; }
+.ga-row { display: grid; grid-template-columns: 32px 1fr 52px 1fr 32px; align-items: center; gap: 6px; font-size: 12px; }
+.ga-pct { color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.ga-age { text-align: center; font-size: 13px; font-weight: 600; }
+.ga-bar { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; display: flex; }
+.ga-bar.male { justify-content: flex-end; }
+.ga-bar i { display: block; height: 100%; border-radius: 5px; }
+.ga-bar.male i { background: var(--male); }
+.ga-bar.female i { background: var(--female); }
+.ga-legend { display: flex; justify-content: center; gap: 14px; font-size: 12px; padding-top: 4px; }
+.ga-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.ga-legend .dot.male { background: var(--male); width: 10px; height: 10px; }
+.ga-legend .dot.female { background: var(--female); width: 10px; height: 10px; }
+.rank-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rank-chip { font-size: 12px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--paper); }
+.rank-chip b { font-weight: 800; }
+.stats-sub { display: flex; flex-direction: column; gap: 8px; }
+.stats-sub h3 { margin: 0 !important; font-size: 14px !important; }
+.keywords { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; line-height: 1.3; }
+.keyword { color: var(--ink); }
+.trend { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 96px; align-items: end; }
+.trend-col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.trend-col i { display: block; width: 100%; max-width: 18px; background: var(--line); border-radius: 3px 3px 0 0; }
+.trend-col.last i { background: var(--ink); }
+.trend-col span { font-size: 10px; color: var(--muted); white-space: nowrap; }
