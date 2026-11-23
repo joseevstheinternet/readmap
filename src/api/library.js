@@ -6,25 +6,100 @@ export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 
+// 응답 캐시: 같은 요청은 24시간 동안 localStorage에 저장된 결과 사용
+// 대출 가능 여부(bookExist)는 실시간이어야 해서 캐시 안 함
+const CACHE_TTL = 24 * 60 * 60 * 1000
+const NO_CACHE = ['bookExist']
+
+function readCache(key) {
+  try {
+    const hit = JSON.parse(localStorage.getItem(key))
+    if (hit && Date.now() - hit.t < CACHE_TTL) return hit.v
+  } catch {
+    /* 캐시 못 읽으면 그냥 새로 요청 */
+  }
+  return null
+}
+
+function writeCache(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify({ t: Date.now(), v: value }))
+  } catch {
+    /* 용량 초과 등은 무시 */
+  }
+}
+
 async function call(endpoint, params = {}) {
-  const res = await fetch(`/api/library/${endpoint}?${new URLSearchParams(params)}`)
+  const qs = new URLSearchParams(params).toString()
+  const key = `readmap:api:${endpoint}?${qs}`
+  const useCache = !NO_CACHE.includes(endpoint)
+
+  if (useCache) {
+    const cached = readCache(key)
+    if (cached) return cached
+  }
+
+  const res = await fetch(`/api/library/${endpoint}?${qs}`)
   if (!res.ok) throw new Error(`정보나루 요청 실패 (${res.status})`)
   const data = await res.json()
+  if (useCache && data.response && !data.response.error) writeCache(key, data.response)
   return data.response
+}
+
+// "지은이: 히가시노 게이고 ;옮긴이: 양윤옥" → "히가시노 게이고"
+// 역자·감수 등은 빼고, "지은이:" 같은 역할 표시와 "지음" 같은 꼬리말 제거
+const SKIP_ROLE = /(옮긴이|옮김|번역|역자|감수|해설|(^|\s)역(\s|$))/
+export function cleanAuthors(raw = '') {
+  const names = raw
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s && !SKIP_ROLE.test(s))
+    .map((s) => s.replace(/^[^:]*:\s*/, '').replace(/\s*(지음|지은이|저|글)$/, '').trim())
+    .filter(Boolean)
+  return names.length ? [...new Set(names)].join(', ') : raw.trim() // 글·그림 같은 사람이면 한 번만
+}
+
+// &lt; &gt; &amp; &#39; 같은 HTML 엔티티 → 실제 문자
+const ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ', middot: '·', hellip: '…' }
+export function decodeEntities(str = '') {
+  return str.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code) => {
+    if (code[0] === '#') {
+      const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
+      return Number.isNaN(n) ? m : String.fromCodePoint(n)
+    }
+    return ENTITIES[code.toLowerCase()] ?? m
+  })
+}
+
+// 제목 분리: "제목 =원제 :부제" 형태
+// ":" 뒤가 "히가시노 게이고 장편소설"처럼 작가명이나 장르 설명이면 버리고, 진짜 부제만 subtitle로
+const DESC_ENDING = /(소설|장편|단편|연작|에세이|산문|산문집|시집|동화|그림책|만화|평전|전집|선집|작품집|희곡|회고록)$/
+export function parseTitle(raw = '', authors = '') {
+  const names = authors.split(',').map((s) => s.trim()).filter(Boolean)
+  const dropOriginal = (s) => s.split(/\s*=\s*/)[0].trim() // "=" 뒤 원제 제거
+  const [main, ...rest] = decodeEntities(raw).split(/\s*:\s*/)
+  const subtitle = rest
+    .map(dropOriginal)
+    .filter((s) => s && !DESC_ENDING.test(s) && !names.some((n) => s.includes(n)))
+    .join(' : ')
+  return { title: dropOriginal(main) || raw.trim(), subtitle }
 }
 
 // 정보나루 doc → 앱 내부 book 객체
 function toBook(doc) {
+  const author = cleanAuthors(decodeEntities(doc.authors))
+  const { title, subtitle } = parseTitle(doc.bookname, author)
   return {
     id: doc.isbn13,
-    title: doc.bookname,
-    author: doc.authors,
-    publisher: doc.publisher,
+    title,
+    subtitle,
+    author,
+    publisher: decodeEntities(doc.publisher),
     year: doc.publication_year,
     cover: doc.bookImageURL || null,
     genre: doc.class_nm?.split('>')[0]?.trim() || '',
     loanCount: Number(doc.loan_count || 0),
-    description: doc.description || '',
+    description: decodeEntities(doc.description || ''),
   }
 }
 
@@ -87,7 +162,7 @@ export async function getRegions() {
 
 // 지역별 강세 장르: 그 지역 인기 대출 상위 100권의 KDC 대분류 비율 (상위 3개)
 // 1위 장르가 DOMINANT_PCT% 이상이면 그 장르를 한 단계 세분한 상위 3개도 같이 반환
-// 반환값: { top: [[장르, %]...], sub: { genre, items: [[세부장르, 장르 내 %]...] } | null }
+// 반환값: { top: [[장르, %]...], sub: { genre, items } | null, books: 그 지역 인기 대출 1~3위 }
 const DOMINANT_PCT = 50
 const regionCache = {}
 
@@ -101,13 +176,15 @@ function topN(counts, total, n = 3) {
 export async function getRegionGenres(code) {
   if (USE_MOCK) {
     await wait(100)
-    return { top: mockRegions.find((r) => r.code === code)?.genres || [], sub: null }
+    const books = [...mockBooks].sort((a, b) => hash(a.id + code) - hash(b.id + code)).slice(0, 3)
+    return { top: mockRegions.find((r) => r.code === code)?.genres || [], sub: null, books }
   }
   if (regionCache[code]) return regionCache[code]
 
   const r = await call('loanItemSrch', { region: code, pageSize: 100 })
   // class_nm 예: "문학 > 한국문학 > 소설"
-  const paths = (r.docs || []).map((d) => (d.doc.class_nm || '').split('>').map((s) => s.trim()))
+  const docs = (r.docs || []).map((d) => d.doc)
+  const paths = docs.map((doc) => (doc.class_nm || '').split('>').map((s) => s.trim()))
   const counts = {}
   for (const [genre] of paths) {
     if (genre) counts[genre] = (counts[genre] || 0) + 1
@@ -125,7 +202,7 @@ export async function getRegionGenres(code) {
     if (items.length > 0) sub = { genre: first[0], items }
   }
 
-  const result = { top, sub }
+  const result = { top, sub, books: docs.slice(0, 3).map(toBook) }
   regionCache[code] = result
   return result
 }

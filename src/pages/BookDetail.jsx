@@ -47,6 +47,7 @@ export default function BookDetail() {
         <BookCover book={book} size="lg" />
         <div>
           <h1 className="detail-title">{book.title}</h1>
+          {book.subtitle && <p className="detail-subtitle">{book.subtitle}</p>}
           <p className="muted">{book.author}</p>
           <p className="muted small">
             {[book.publisher, book.year, book.pages && `${book.pages}쪽`].filter(Boolean).join(' · ')}

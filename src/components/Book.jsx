@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { colorFromId } from '../lib/utils.js'
 
@@ -7,6 +8,35 @@ export function BookCover({ book, size = 'md' }) {
   return (
     <div className={`cover cover-${size}`} style={{ background: book.coverColor || colorFromId(book.id) }}>
       <span>{book.title}</span>
+    </div>
+  )
+}
+
+// 가로 스크롤 선반. PC에서는 세로 휠을 가로 스크롤로 바꾸고, hover 시 좌우 화살표 표시
+export function Shelf({ children }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const el = ref.current
+    function onWheel(e) {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+      const atStart = el.scrollLeft <= 0 && e.deltaY < 0
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && e.deltaY > 0
+      if (atStart || atEnd) return // 끝에 닿으면 페이지 스크롤로 넘김
+      e.preventDefault()
+      el.scrollLeft += e.deltaY
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  const scroll = (dir) => ref.current.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: 'smooth' })
+
+  return (
+    <div className="shelf-wrap">
+      <button className="shelf-arrow left" onClick={() => scroll(-1)} aria-label="이전">‹</button>
+      <div className="shelf" ref={ref}>{children}</div>
+      <button className="shelf-arrow right" onClick={() => scroll(1)} aria-label="다음">›</button>
     </div>
   )
 }

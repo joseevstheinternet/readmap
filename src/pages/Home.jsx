@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getPopularBooks, getRegions, getRegionGenres, USE_MOCK } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
-import { ShelfItem } from '../components/Book.jsx'
+import { Shelf, ShelfItem } from '../components/Book.jsx'
 
 export default function Home() {
   const navigate = useNavigate()
@@ -54,9 +54,9 @@ export default function Home() {
       {forYou.length > 0 && (
         <section>
           <h2>‘{lastGenre}’ 좋아하셨다면</h2>
-          <div className="shelf">
+          <Shelf>
             {forYou.map((b) => <ShelfItem key={b.id} book={b} />)}
-          </div>
+          </Shelf>
         </section>
       )}
 
@@ -64,9 +64,9 @@ export default function Home() {
         <h2>요즘 도서관에서 많이 빌린 책</h2>
         {error && <p className="error">{error}</p>}
         {!popular && !error && <p className="muted">불러오는 중…</p>}
-        <div className="shelf">
+        <Shelf>
           {popular?.slice(0, 10).map((b, i) => <ShelfItem key={b.id} book={b} rank={i + 1} />)}
-        </div>
+        </Shelf>
       </section>
 
       <section>
@@ -106,6 +106,21 @@ export default function Home() {
                       <b>{pct}%</b>
                     </div>
                   ))}
+                </div>
+              )}
+              {genres?.books.length > 0 && (
+                <div className="region-books">
+                  <p className="muted small">{region.name}에서 많이 빌린 책</p>
+                  <ol>
+                    {genres.books.map((b) => (
+                      <li key={b.id}>
+                        <Link to={`/book/${b.id}`}>
+                          <span className="region-book-title">{b.title}</span>
+                          <span className="muted small">{b.author}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
               )}
             </div>
