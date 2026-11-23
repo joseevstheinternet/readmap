@@ -19,11 +19,8 @@ export default function Search() {
         <button className={type === 'book' ? 'on' : ''} onClick={() => setParams({})}>책</button>
         <button className={type === 'lib' ? 'on' : ''} onClick={() => setParams({ type: 'lib' })}>도서관</button>
       </div>
-      {type === 'book' ? (
-        <BookSearch params={params} setParams={setParams} />
-      ) : (
-        <LibrarySearch params={params} setParams={setParams} />
-      )}
+      {type === 'book' && <BookSearch params={params} setParams={setParams} />}
+      {type === 'lib' && <LibrarySearch params={params} setParams={setParams} />}
     </>
   )
 }

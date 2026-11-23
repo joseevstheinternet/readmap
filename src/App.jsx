@@ -1,18 +1,16 @@
 import { useState } from 'react'
-import { HashRouter, Routes, Route, NavLink } from 'react-router-dom'
+import { HashRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import { ReadingProvider, useReading } from './store/reading.jsx'
 import { PALETTE } from './lib/utils.js'
 import { USE_MOCK } from './api/library.js'
 import Home from './pages/Home.jsx'
 import Search from './pages/Search.jsx'
 import BookDetail from './pages/BookDetail.jsx'
-import AiSearch from './pages/AiSearch.jsx'
 import MyReading from './pages/MyReading.jsx'
 
 const tabs = [
   { to: '/', label: '홈', end: true },
   { to: '/search', label: '검색' },
-  { to: '/ai', label: 'AI 검색' },
   { to: '/me', label: '나의 독서' },
 ]
 
@@ -36,7 +34,7 @@ function Shell() {
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/book/:id" element={<BookDetail />} />
-          <Route path="/ai" element={<AiSearch />} />
+          <Route path="/ai" element={<Navigate to="/search" replace />} />
           <Route path="/me" element={<MyReading />} />
         </Routes>
       </main>

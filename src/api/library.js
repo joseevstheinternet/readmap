@@ -261,17 +261,3 @@ export async function getRegionGenres(code) {
 export function getReviews(id) {
   return mockReviews(id)
 }
-
-// TODO: Claude API + 정보나루 MCP로 교체 (지금은 태그 매칭)
-export async function aiSearch(query) {
-  await wait(500)
-  return mockBooks
-    .map((b) => {
-      const matched = b.tags.filter((t) => query.includes(t))
-      if (query.includes(b.genre)) matched.push(b.genre)
-      return { book: b, matched }
-    })
-    .filter((r) => r.matched.length > 0)
-    .sort((a, b) => b.matched.length - a.matched.length)
-    .slice(0, 4)
-}

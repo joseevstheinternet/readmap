@@ -35,15 +35,13 @@ src/
     BookTower.jsx      책탑 SVG
   pages/
     Home.jsx           인기 대출, 개인화 추천, 지역별 강세 장르
-    Search.jsx         검색 결과
+    Search.jsx         책 검색, 도서관 검색
     BookDetail.jsx     책 상세, 읽는 방법, 페이지 로그
-    AiSearch.jsx       AI 검색 (현재 키워드 매칭)
     MyReading.jsx      책탑, 나의 색, 완독 목록, 자주 가는 도서관
 ```
 
 ## TODO
 
 - [ ] Firebase Auth/Firestore 연결 (현재 기록은 브라우저에만 저장, 타 사용자 페이지 로그는 목업)
-- [ ] AI 검색: Claude API + 정보나루 MCP 연결 (서버 함수 필요)
 - [ ] 지역별 강세 장르 실데이터
 - [ ] 정보나루 응답 필드 매핑(`toBook`) 실제 응답으로 검증
