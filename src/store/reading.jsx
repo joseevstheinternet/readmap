@@ -64,7 +64,7 @@ export function ReadingProvider({ children }) {
           ...s.reading,
           [book.id]: {
             id: book.id, title: book.title, author: book.author,
-            pages: book.pages || null,
+            pages: book.pages || s.reading[book.id]?.pages || null,
             coverColor: book.coverColor || colorFromId(book.id),
             logs: [{ page, date: new Date().toISOString() }, ...(s.reading[book.id]?.logs || [])],
           },

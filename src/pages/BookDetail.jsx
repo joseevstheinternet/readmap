@@ -17,6 +17,8 @@ export default function BookDetail() {
   const [error, setError] = useState(null)
   const [editing, setEditing] = useState(false)
   const [page, setPage] = useState('')
+  const [totalInput, setTotalInput] = useState('')
+  const [logOpen, setLogOpen] = useState(false)
   const now = useNow()
 
   useEffect(() => {
@@ -24,6 +26,7 @@ export default function BookDetail() {
     setLibs(null)
     setError(null)
     setEditing(false)
+    setLogOpen(false)
     getBook(id).then(setBook).catch((e) => setError(e.message))
     getLibrariesWithBook(id).then(setLibs).catch(() => setLibs([]))
   }, [id])
@@ -39,12 +42,17 @@ export default function BookDetail() {
     ...getReviews(id),
   ]
 
+  // 전체 쪽수: 책 정보에 있으면 그걸, 없으면 한 번 입력받아 읽는 중 기록에 저장
+  const knownTotal = book.pages || reading?.pages || null
+
   function onLog(e) {
     e.preventDefault()
     const n = Number(page)
-    if (!n || n < 1) return
-    logPage(book, n)
+    const total = knownTotal || Number(totalInput) || null
+    if (!n || n < 1 || (total && n > total)) return
+    logPage({ ...book, pages: total }, n)
     setPage('')
+    setTotalInput('')
   }
 
   function onSave(record) {
@@ -86,13 +94,28 @@ export default function BookDetail() {
           {mine.quote && <blockquote>{mine.quote}</blockquote>}
         </div>
       ) : (
-        <div className="card reading-card">
-          <h3>읽는 중</h3>
-          {lastPage && <Progress page={lastPage} total={book.pages} />}
-          <form onSubmit={onLog} className="log-form">
-            <input type="number" min="1" value={page} onChange={(e) => setPage(e.target.value)} placeholder="읽은 쪽수" />
-            <button className="btn">기록</button>
-          </form>
+        <div className="reading-area">
+          <div className="status-actions">
+            <button className={`btn ${logOpen ? 'active' : ''}`} onClick={() => setLogOpen((v) => !v)} aria-expanded={logOpen}>
+              읽는 중
+            </button>
+            <button className="btn primary" onClick={() => setEditing(true)}>완독</button>
+          </div>
+          {lastPage && <Progress page={lastPage} total={knownTotal} />}
+          {logOpen && (
+            <form onSubmit={onLog} className="log-form">
+              <div className="page-input">
+                <input type="number" inputMode="numeric" min="1" max={knownTotal || undefined} value={page} onChange={(e) => setPage(e.target.value)} placeholder={lastPage ? String(lastPage) : '쪽'} aria-label="읽은 쪽수" autoFocus />
+                <span className="page-slash">/</span>
+                {knownTotal ? (
+                  <span className="page-total">{knownTotal}</span>
+                ) : (
+                  <input type="number" inputMode="numeric" min="1" value={totalInput} onChange={(e) => setTotalInput(e.target.value)} placeholder="전체" aria-label="전체 쪽수" />
+                )}
+              </div>
+              <button className="btn primary">기록</button>
+            </form>
+          )}
           {reading?.logs.length > 1 && (
             <ul className="page-history">
               {reading.logs.slice(0, 5).map((l, i) => (
@@ -103,7 +126,6 @@ export default function BookDetail() {
               ))}
             </ul>
           )}
-          <button className="btn full primary" onClick={() => setEditing(true)}>완독</button>
         </div>
       )}
 

@@ -145,8 +145,13 @@ h1, h2, h3, p { margin: 0; }
 .link-card { display: flex; justify-content: space-between; align-items: center; }
 .link-card h3 { margin: 0; }
 
-.log-form { display: flex; gap: 8px; align-items: center; }
-.log-form input { flex: 1; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 9px 12px; }
+.log-form { display: flex; gap: 8px; align-items: stretch; }
+.log-form input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; font-size: 16px; }
+.log-form .btn { flex-shrink: 0; white-space: nowrap; padding: 8px 16px; }
+.page-input { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.page-input input { text-align: center; }
+.page-slash { color: var(--muted); }
+.page-total { flex: 1; text-align: center; font-size: 16px; color: var(--muted); }
 .dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 .dot.big { width: 28px; height: 28px; }
 .logs { list-style: none; margin: 0; padding: 0; }
@@ -173,8 +178,10 @@ blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); b
 .review-head em { font-style: normal; font-size: 12px; color: var(--muted); }
 .review-head .muted { margin-left: auto; }
 .finished-body { display: flex; flex-direction: column; gap: 2px; }
-.reading-card { display: flex; flex-direction: column; gap: 10px; }
-.reading-card h3 { margin: 0; }
+.reading-area { display: flex; flex-direction: column; gap: 12px; }
+.status-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.status-actions .btn { padding: 12px; }
+.btn.active { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .progress { display: flex; flex-direction: column; gap: 6px; }
 .progress .bar { height: 6px; }
 .progress .bar i { background: var(--ink); }
