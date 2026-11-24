@@ -15,5 +15,5 @@ export async function onRequestGet(ctx) {
 
   // 대출 가능 여부는 실시간이라 캐시 안 함, 나머지는 6시간
   const ttl = endpoint === 'bookExist' ? 0 : 6 * 60 * 60
-  return cached(request, ctx, ttl, () => fetch(`http://data4library.kr/api/${endpoint}?${query}`))
+  return cached(request, ctx, ttl, () => fetch(`https://data4library.kr/api/${endpoint}?${query}`))
 }
