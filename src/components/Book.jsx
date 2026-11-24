@@ -1,10 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { colorFromId } from '../lib/utils.js'
 
-// 표지 이미지 없으면 색 + 제목으로 대체
+// 표지 이미지가 없거나 불러오기에 실패하면 색 + 제목으로 대체
+// - http 주소는 https로 (배포 사이트가 https라 http 이미지는 브라우저가 막음)
+// - referrer 안 보냄 (다른 사이트에서 이미지 가져가는 걸 막는 서버 대비)
 export function BookCover({ book, size = 'md' }) {
-  if (book.cover) return <img className={`cover cover-${size}`} src={book.cover} alt="" loading="lazy" />
+  const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [book.cover])
+
+  const src = book.cover?.replace(/^http:\/\//, 'https://')
+  if (src && !failed) {
+    return (
+      <img
+        className={`cover cover-${size}`}
+        src={src}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    )
+  }
   return (
     <div className={`cover cover-${size}`} style={{ background: book.coverColor || colorFromId(book.id) }}>
       <span>{book.title}</span>

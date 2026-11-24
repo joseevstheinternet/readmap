@@ -265,3 +265,5 @@ body, .tabbar, .card, .btn { transition: background-color 0.3s, color 0.3s, bord
 .trend-col i { display: block; width: 100%; max-width: 18px; background: var(--line); border-radius: 3px 3px 0 0; }
 .trend-col.last i { background: var(--ink); }
 .trend-col span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

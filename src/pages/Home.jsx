@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getPopularBooks, getRegions, getRegionGenres, USE_MOCK } from '../api/library.js'
+import { getPopularBooks, getRegions, getRegionGenres, getRecommendations, USE_MOCK } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { Shelf, ShelfItem } from '../components/Book.jsx'
 
@@ -12,6 +12,7 @@ export default function Home() {
   const [regions, setRegions] = useState([])
   const [selected, setSelected] = useState('11') // 지역 코드 (11 = 서울)
   const [genres, setGenres] = useState(null)
+  const [picks, setPicks] = useState([])
 
   useEffect(() => {
     getPopularBooks().then(setPopular).catch((e) => setError(e.message))
@@ -23,12 +24,16 @@ export default function Home() {
     getRegionGenres(selected).then(setGenres).catch(() => setGenres([]))
   }, [selected])
 
-  // 개인화: 마지막 완독 책 장르 기준 추천
-  const lastGenre = state.finished.at(-1)?.genre
-  const forYou =
-    popular && lastGenre
-      ? popular.filter((b) => b.genre === lastGenre && !state.finished.some((f) => f.id === b.id)).slice(0, 6)
-      : []
+  // 개인화: 마지막으로 다 읽은 책을 빌린 사람들이 함께 빌린 책
+  // (장르로 거르면 인기 목록과 거의 겹쳐서, 책 기준 함께 빌린 책을 씀)
+  const lastBook = state.finished.at(-1)
+  useEffect(() => {
+    if (!lastBook) return setPicks([])
+    getRecommendations(lastBook.id).then(setPicks).catch(() => setPicks([]))
+  }, [lastBook?.id])
+
+  const shownIds = new Set([...(popular || []).slice(0, 10).map((b) => b.id), ...state.finished.map((f) => f.id)])
+  const forYou = picks.filter((b) => !shownIds.has(b.id)).slice(0, 6)
 
   const region = regions.find((r) => r.code === selected)
   const maxPct = Math.max(1, ...(genres?.top || []).map(([, pct]) => pct))
@@ -53,7 +58,7 @@ export default function Home() {
 
       {forYou.length > 0 && (
         <section>
-          <h2>‘{lastGenre}’ 좋아하세요?</h2>
+          <h2>‘{lastBook.title}’ 좋았다면</h2>
           <Shelf>
             {forYou.map((b) => <ShelfItem key={b.id} book={b} />)}
           </Shelf>
@@ -61,7 +66,10 @@ export default function Home() {
       )}
 
       <section>
-        <h2>요즘 도서관에서 많이 빌린 책</h2>
+        <div className="section-head">
+          <h2>요즘 도서관에서 많이 빌린 책</h2>
+          {!USE_MOCK && <span className="muted small">최근 7일</span>}
+        </div>
         {error && <p className="error">{error}</p>}
         {!popular && !error && <p className="muted">불러오는 중…</p>}
         <Shelf>
@@ -126,7 +134,7 @@ export default function Home() {
             </div>
           )}
         </div>
-        <p className="note">{USE_MOCK ? '예시 데이터' : '지역별 인기 대출 상위 100권 기준'}</p>
+        <p className="note">{USE_MOCK ? '예시 데이터' : '최근 30일 · 지역별 인기 대출 상위 100권 기준'}</p>
       </section>
     </>
   )

@@ -1,6 +1,6 @@
 // 데이터 접근은 전부 여기서. 목업/실제 API 분기도 여기서만 처리
 import { mockBooks, mockRegions, mockLibraries, mockReviews, mockUsage } from '../data/mock.js'
-import { hash } from '../lib/utils.js'
+import { hash, recentRange } from '../lib/utils.js'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
@@ -120,7 +120,8 @@ export async function getPopularBooks() {
     await wait()
     return [...mockBooks].sort((a, b) => b.loanCount - a.loanCount)
   }
-  const r = await call('loanItemSrch', { pageSize: 20 })
+  // 최근 7일 인기 대출
+  const r = await call('loanItemSrch', { ...recentRange(7), pageSize: 20 })
   return (r.docs || []).map((d) => toBook(d.doc))
 }
 
@@ -180,7 +181,24 @@ export async function getRecommendations(isbn) {
   }
   
   const r = await call('usageAnalysisList', { isbn13: isbn })
-  return (r.coLoanBooks || []).map((d) => toBook(d.book))
+  const books = (r.coLoanBooks || []).map((d) => toBook(d.book)).slice(0, 10)
+  return fillCovers(books)
+}
+
+// 함께 빌린 책 목록엔 표지 주소가 없어서, 표지 없는 책만 책 정보(srchDtlList)로 채움
+// call() 캐시(브라우저 24시간 + 서버 6시간) 덕분에 같은 책은 다시 부르지 않음
+async function fillCovers(books) {
+  return Promise.all(
+    books.map(async (b) => {
+      if (b.cover || !b.id) return b
+      try {
+        const r = await call('srchDtlList', { isbn13: b.id, loaninfoYN: 'N' })
+        return { ...b, cover: r.detail?.[0]?.book?.bookImageURL || null }
+      } catch {
+        return b
+      }
+    })
+  )
 }
 
 // 이 책을 빌린 사람들: 연령·성별 분포, 키워드, 월별 대출 추이 (usageAnalysisList 하나로 전부)
@@ -348,7 +366,8 @@ export async function getRegionGenres(code) {
   }
   if (regionCache[code]) return regionCache[code]
 
-  const r = await call('loanItemSrch', { region: code, pageSize: 100 })
+  // 지역 장르는 표본이 적으면 비율이 튀어서 30일
+  const r = await call('loanItemSrch', { region: code, ...recentRange(30), pageSize: 100 })
   // class_nm 예: "문학 > 한국문학 > 소설"
   const docs = (r.docs || []).map((d) => d.doc)
   const paths = docs.map((doc) => (doc.class_nm || '').split('>').map((s) => s.trim()))

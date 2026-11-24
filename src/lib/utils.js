@@ -20,6 +20,14 @@ export function colorFromId(id) {
   return PALETTE[hash(id) % PALETTE.length]
 }
 
+// 정보나루 기간 조건용: 오늘 기준 days일 전 ~ 어제 ({ startDt: '2026-11-17', endDt: '2026-11-24' })
+// 오늘 대출은 아직 집계 전일 수 있어서 어제까지로 끊음
+export function recentRange(days) {
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const day = 24 * 60 * 60 * 1000
+  return { startDt: ymd(new Date(Date.now() - days * day)), endDt: ymd(new Date(Date.now() - day)) }
+}
+
 export function formatDate(iso) {
   const d = new Date(iso)
   const mm = String(d.getMonth() + 1).padStart(2, '0')

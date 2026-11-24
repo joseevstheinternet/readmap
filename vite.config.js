@@ -5,7 +5,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
-    base: './',
+    base: '/', // 하위 주소(/book/...)에서도 파일 경로가 맞게 절대 경로
     plugins: [react()],
     server: {
       // dev: /api/library/<endpoint> → 정보나루 프록시 (authKey 붙임)

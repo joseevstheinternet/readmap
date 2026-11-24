@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HashRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import { ReadingProvider, useReading } from './store/reading.jsx'
 import { USER_PALETTE } from './lib/utils.js'
 import { useApplyTheme } from './lib/theme.js'
@@ -15,12 +15,17 @@ const tabs = [
   { to: '/me', label: '나의 독서' },
 ]
 
+// 예전 주소(#/book/...)로 들어오면 새 주소(/book/...)로 바꿔 줌
+if (window.location.hash.startsWith('#/')) {
+  window.history.replaceState(null, '', window.location.hash.slice(1))
+}
+
 export default function App() {
   return (
     <ReadingProvider>
-      <HashRouter>
+      <BrowserRouter>
         <Shell />
-      </HashRouter>
+      </BrowserRouter>
     </ReadingProvider>
   )
 }

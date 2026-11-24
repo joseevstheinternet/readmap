@@ -2,7 +2,7 @@
 
 정보나루 도서관 대출 데이터 기반 책 발견 웹앱. 읽은 책은 책탑으로 쌓아서 기록.
 
-React + Vite / React Router / (예정) Firebase / Netlify
+React + Vite / React Router / (예정) Firebase / Cloudflare Pages
 
 ## 실행
 
@@ -19,8 +19,14 @@ npm run dev
 2. `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY=<정보나루 인증키>`, `NL_CERT_KEY=<국립중앙도서관 인증키>` 입력
 3. `npm run dev` 재시작
 
-인증키는 클라이언트에 노출하지 않음. dev에서는 Vite 프록시(`vite.config.js`), prod에서는 Netlify 함수(`netlify/functions/library.mjs`)가 키를 붙여서 대신 요청.
-Netlify 배포 시 환경변수에 `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `NL_CERT_KEY` 설정. 책 쪽수는 국립중앙도서관 ISBN 서지정보 API(`netlify/functions/seoji.mjs`)에서 가져옴.
+인증키는 클라이언트에 노출하지 않음. dev에서는 Vite 프록시(`vite.config.js`), prod에서는 Cloudflare Pages Functions(`functions/`)가 키를 붙여서 대신 요청.
+
+## 배포 (Cloudflare Pages)
+
+- Build command `npm run build`, output `dist`
+- 환경변수: `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `NL_CERT_KEY`
+- `functions/api/library/[endpoint].js` 정보나루 프록시, `functions/api/seoji.js` 국립중앙도서관 쪽수
+- 응답은 Cloudflare 캐시에 저장 (대출 가능 여부 제외)
 
 ## 구조
 
