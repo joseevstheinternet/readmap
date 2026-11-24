@@ -33,19 +33,22 @@ export function ReviewForm({ initial, finished, onSave, onCancel }) {
   )
 }
 
-// 사람들의 기록 한 줄 (이름 대신 색 원)
+// 사람들의 기록 한 줄: 색 원 · 한줄평 · 날짜를 한 줄에, 사이버 필사는 그 아래
+// 한줄평 없이 필사만 있으면 한줄평 자리에 바로 필사
 export function ReviewItem({ r }) {
+  const me = r.mine && <em className="review-me">나</em>
   return (
     <li className="review-item">
-      <span className="dot" style={{ background: r.color }} />
-      <div className="review-body">
-        <div className="review-head">
-          {r.mine && <em>나</em>}
-          <span className="muted small">{formatDate(r.date)}</span>
-        </div>
-        {r.review && <p className="review-text">{r.review}</p>}
-        {r.quote && <blockquote>{r.quote}</blockquote>}
+      <div className="review-line">
+        <span className="dot" style={{ background: r.color }} />
+        {r.review ? (
+          <p className="review-text">{r.review}{me}</p>
+        ) : (
+          <blockquote className="review-quote-only">{r.quote}{me}</blockquote>
+        )}
+        <span className="review-date">{formatDate(r.date)}</span>
       </div>
+      {r.review && r.quote && <blockquote>{r.quote}</blockquote>}
     </li>
   )
 }

@@ -73,7 +73,7 @@ export function mockReviews(bookId) {
     const h = hash(bookId + i)
     return {
       color: PALETTE[h % PALETTE.length],
-      review: MOCK_REVIEWS[(h >> 4) % MOCK_REVIEWS.length],
+      review: MOCK_REVIEWS[(h >>> 4) % MOCK_REVIEWS.length], // >>> : 음수 안 나오게
       date: new Date(Date.now() - ((h % 60) + 1) * 86400000).toISOString(),
     }
   }).sort((a, b) => b.date.localeCompare(a.date))

@@ -171,12 +171,15 @@ h1, h2, h3, p { margin: 0; }
 blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); background: var(--bg); border-radius: 0 8px 8px 0;
   font-size: 14px; line-height: 1.6; color: var(--ink); white-space: pre-line; }
 .reviews { list-style: none; margin: 0; padding: 0; }
-.review-item { display: grid; grid-template-columns: 14px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.review-item .dot { margin-top: 2px; }
-.review-body { display: flex; flex-direction: column; gap: 6px; }
-.review-head { display: flex; align-items: center; gap: 8px; }
-.review-head em { font-style: normal; font-size: 12px; color: var(--muted); }
-.review-head .muted { margin-left: auto; }
+.review-item { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.review-line { display: flex; align-items: center; gap: 10px; }
+.review-line .review-text { flex: 1; min-width: 0; }
+.review-me { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 99px; vertical-align: 2px; }
+.review-date { flex-shrink: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.review-item > blockquote { margin-left: 24px; }
+.review-line { align-items: flex-start; }
+.review-line .dot, .review-date { margin-top: 3px; }
+.review-quote-only { flex: 1; min-width: 0; }
 .finished-body { display: flex; flex-direction: column; gap: 2px; }
 .reading-area { display: flex; flex-direction: column; gap: 12px; }
 .status-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
