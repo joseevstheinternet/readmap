@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-do
 import { ReadingProvider, useReading } from './store/reading.jsx'
 import { PALETTES } from './lib/palettes.js'
 import { PalettePicker } from './components/PalettePicker.jsx'
+import { RegionPicker } from './components/RegionPicker.jsx'
 import { useApplyTheme } from './lib/theme.js'
 import { USE_MOCK } from './api/library.js'
 import Home from './pages/Home.jsx'
@@ -61,7 +62,8 @@ function Shell() {
 // 첫 방문 시 색 선택 (가입 대체, rlog 스타일 익명 정체성)
 // 이 창은 테마와 상관없이 흰 배경 + 먹색 글자로 고정 (CSS .modal에서 변수 덮어씀)
 function ColorOnboarding() {
-  const { setColor } = useReading()
+  const { setColor, setRegion } = useReading()
+  const [region, setRegionDraft] = useState({ sido: '11', dtl: '' })
   const [picked, setPicked] = useState({ palette: PALETTES[0].id, color: PALETTES[0].colors[0].bg })
   return (
     <div className="modal-bg">
@@ -69,7 +71,16 @@ function ColorOnboarding() {
         <h2>나를 나타낼 색 선택</h2>
         <p className="muted small">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다. 책탑은 고른 세트의 색으로 쌓입니다.</p>
         <PalettePicker palette={picked.palette} color={picked.color} onPick={(color, palette) => setPicked({ palette, color })} />
-        <button className="btn primary full" onClick={() => setColor(picked.color, picked.palette)}>
+        <p className="modal-label">자주 가는 지역</p>
+        <RegionPicker value={region} onChange={setRegionDraft} />
+        <p className="muted small">이 지역 도서관의 소장·대출 여부를 먼저 보여 줍니다.</p>
+        <button
+          className="btn primary full"
+          onClick={() => {
+            setRegion(region)
+            setColor(picked.color, picked.palette)
+          }}
+        >
           시작하기
         </button>
       </div>

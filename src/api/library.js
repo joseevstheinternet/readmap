@@ -292,30 +292,46 @@ export async function getPageCount(isbn) {
   return pages
 }
 
+// 대출 가능 여부 (실시간, 캐시 안 함). 소장 안 하면 has: false
+async function checkBook(lib, isbn) {
+  try {
+    const e = await call('bookExist', { libCode: lib.code, isbn13: isbn })
+    return { ...lib, has: e.result?.hasBook === 'Y', available: e.result?.loanAvailable === 'Y' }
+  } catch {
+    return { ...lib, has: null, available: null }
+  }
+}
+
 // 소장 도서관 + 대출 가능 여부
-export async function getLibrariesWithBook(id, region = '11') {
+// 자주 가는 도서관은 소장 여부부터 바로 확인, 그다음 나의 지역(시도 > 시군구)에서 소장한 도서관
+// 반환값: { favorites: [...], nearby: [...] }
+export async function getLibrariesWithBook(id, region = { sido: '11', dtl: '' }, favorites = []) {
   if (USE_MOCK) {
     await wait()
-    return mockLibraries.map((lib) => ({ ...lib, available: hash(id + lib.code) % 2 === 0 }))
+    const mark = (lib) => ({ ...lib, has: true, available: hash(id + lib.code) % 2 === 0 })
+    const favCodes = favorites.map((f) => f.code)
+    return {
+      favorites: favorites.map((f) => ({ ...f, has: hash(id + f.code) % 3 !== 0, available: hash(id + f.code) % 2 === 0 })),
+      nearby: mockLibraries.filter((l) => !favCodes.includes(l.code)).map(mark),
+    }
   }
-  const r = await call('libSrchByBook', { isbn: id, region, pageSize: 5 })
-  const libs = (r.libs || []).map(({ lib }) => ({
-    code: lib.libCode,
-    name: decodeEntities(lib.libName || ''),
-    address: decodeEntities(lib.address || ''),
-    hours: decodeEntities(lib.operatingTime || ''),
-    closed: decodeEntities(lib.closed || ''),
-  }))
-  return Promise.all(
-    libs.map(async (lib) => {
-      try {
-        const e = await call('bookExist', { libCode: lib.code, isbn13: id })
-        return { ...lib, available: e.result?.loanAvailable === 'Y' }
-      } catch {
-        return { ...lib, available: null }
-      }
-    })
-  )
+  const favCodes = favorites.map((f) => f.code)
+  const params = { isbn: id, region: region.sido || '11', pageSize: 10 }
+  if (region.dtl) params.dtl_region = region.dtl
+  const [favs, r] = await Promise.all([
+    Promise.all(favorites.slice(0, 10).map((f) => checkBook(f, id))),
+    call('libSrchByBook', params).catch(() => ({})),
+  ])
+  const libs = (r.libs || [])
+    .map(({ lib }) => ({
+      code: lib.libCode,
+      name: decodeEntities(lib.libName || ''),
+      address: decodeEntities(lib.address || ''),
+      hours: decodeEntities(lib.operatingTime || ''),
+      closed: decodeEntities(lib.closed || ''),
+    }))
+    .filter((lib) => !favCodes.includes(lib.code))
+  return { favorites: favs, nearby: await Promise.all(libs.map((lib) => checkBook(lib, id))) }
 }
 
 // 도서관 검색: 지역 도서관 전체를 받아서 이름·주소로 거름 (정보나루 libSrch엔 키워드 검색이 없음)

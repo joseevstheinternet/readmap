@@ -216,7 +216,7 @@ blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); b
 .x { border: none; background: none; color: var(--muted); font-size: 18px; }
 
 /* 색 고르기 모달 */
-.modal-bg { position: fixed; inset: 0; background: rgba(42, 38, 34, 0.5); display: grid; place-items: center; padding: 20px; z-index: 10; }
+.modal-bg { position: fixed; inset: 0; background: rgba(42, 38, 34, 0.5); display: grid; place-items: center; padding: 20px; z-index: 10; overflow-y: auto; }
 /* 테마 변수를 고정값으로 덮어써서 다크 모드에서도 흰 배경 + 먹색 글자 */
 .modal { --point: #1d1b19; --on-point: #fffdf8; --ink: #1d1b19; --paper: #fffdf8; --bg: #f4f1ec; --muted: #6f6a63; --line: #ddd5c8;
   color: var(--ink); background: var(--paper); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); border-radius: 18px; padding: 22px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
@@ -331,3 +331,16 @@ button.cal-cell { border: none; background: none; font: inherit; color: inherit;
 .palette-chips { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.08); }
 .palette-chip { flex: 1; height: 34px; border: 0; padding: 0; font-size: 11px; font-weight: 500; letter-spacing: 0; position: relative; }
 .palette-chip.on { box-shadow: inset 0 0 0 2px var(--point), inset 0 0 0 4px #fff; }
+
+/* 지역 선택 */
+.region-picker { display: flex; align-items: center; gap: 8px; }
+.region-picker select { flex: 1; min-width: 0; height: 40px; padding: 0 32px 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font: inherit; font-size: 14px;
+  /* 기본 화살표 대신 직접 그린 화살표: 오른쪽 여백을 왼쪽 글자 여백(12px)과 맞춤 */
+  appearance: none; -webkit-appearance: none;
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.modal-label { font-size: 13px; font-weight: 600; margin-bottom: -6px; }
+.lib-group { font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+.lib-group:first-of-type { margin-top: 4px; }
+.lib-region { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lib-region a { font-size: 12px; color: var(--muted); text-decoration: underline; }
+.region-note { margin-top: 8px; }

@@ -10,7 +10,7 @@ export default function Home() {
   const [popular, setPopular] = useState(null)
   const [error, setError] = useState(null)
   const [regions, setRegions] = useState([])
-  const [selected, setSelected] = useState('11') // 지역 코드 (11 = 서울)
+  const [selected, setSelected] = useState(state.region?.sido || '11') // 지역 코드, 처음엔 나의 지역
   const [genres, setGenres] = useState(null)
   const [picks, setPicks] = useState([])
 

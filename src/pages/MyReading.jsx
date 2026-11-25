@@ -9,6 +9,7 @@ import { exportSvgAsPng, formatDate, hash } from '../lib/utils.js'
 import { findPalette, bookColor } from '../lib/palettes.js'
 import { useCoverColors } from '../lib/coverColor.js'
 import { PalettePicker } from '../components/PalettePicker.jsx'
+import { RegionPicker } from '../components/RegionPicker.jsx'
 import { useTheme } from '../lib/theme.js'
 
 const filters = [
@@ -18,7 +19,7 @@ const filters = [
 ]
 
 export default function MyReading() {
-  const { state, setColor, setMode, fillSample, clearSample, removeFinished, toggleLibrary } = useReading()
+  const { state, setColor, setRegion, setMode, fillSample, clearSample, removeFinished, toggleLibrary } = useReading()
   const hasSample = state.finished.some(isSample)
   // 실제 모드에선 진짜 인기 대출 책으로 샘플을 만들어야 눌렀을 때 책 상세가 열림
   const loadSample = () => (USE_MOCK ? fillSample() : getPopularBooks().then((books) => fillSample(books)).catch(() => {}))
@@ -164,6 +165,12 @@ export default function MyReading() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section>
+        <h2>나의 지역</h2>
+        <RegionPicker value={state.region} onChange={setRegion} />
+        <p className="muted small region-note">책 상세에서 이 지역 도서관의 소장·대출 여부를 보여 줍니다.</p>
       </section>
 
       <section>

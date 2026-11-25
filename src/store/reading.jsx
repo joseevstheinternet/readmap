@@ -7,7 +7,7 @@ const KEY = 'readmap:v1'
 // reading: 읽는 중인 책 { [id]: { 책 정보, startDate: 'YYYY-MM-DD', logs: [{ page, date }] (최신순) } }
 // finished: 다 읽은 책 [{ 책 정보, startDate: 'YYYY-MM-DD', date: 완독일 ISO, review, quote }]
 // mode: 화면 모드 'light' | 'dark' | 'auto'(기기 설정)
-const initial = { color: null, palette: null, mode: 'auto', finished: [], reading: {}, libraries: [] }
+const initial = { color: null, palette: null, region: null, mode: 'auto', finished: [], reading: {}, libraries: [] }
 
 function load() {
   try {
@@ -36,6 +36,8 @@ export function ReadingProvider({ children }) {
     // palette를 같이 넘기면 세트도 바꿈, 안 넘기면 세트는 그대로 (hex 직접 입력)
     setColor: (color, palette) => setState((s) => ({ ...s, color, palette: palette || s.palette })),
     setMode: (mode) => setState((s) => ({ ...s, mode })),
+    // region: { sido: '11', dtl: '11180' } (dtl ''이면 시도 전체)
+    setRegion: (region) => setState((s) => ({ ...s, region })),
 
     // record: { review, quote, startDate, date } — 완독하면 읽는 중 목록에서 빠짐
     addFinished: (book, record = {}) =>
@@ -89,7 +91,7 @@ export function ReadingProvider({ children }) {
       setState((s) =>
         s.libraries.some((l) => l.code === lib.code)
           ? { ...s, libraries: s.libraries.filter((l) => l.code !== lib.code) }
-          : { ...s, libraries: [...s.libraries, { code: lib.code, name: lib.name, address: lib.address }] }
+          : { ...s, libraries: [...s.libraries, { code: lib.code, name: lib.name, address: lib.address, hours: lib.hours || '', closed: lib.closed || '' }] }
       ),
 
     fillSample: (books) => setState((s) => ({ ...s, finished: sampleFinished(books) })),

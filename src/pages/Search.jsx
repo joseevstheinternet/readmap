@@ -73,8 +73,8 @@ function BookSearch({ params, setParams }) {
 // 지역 선택 + 이름/주소 검색. 지역 전체 목록을 받아서 화면에서 거름
 function LibrarySearch({ params, setParams }) {
   const q = params.get('q') || ''
-  const region = params.get('region') || '11'
   const { state, toggleLibrary } = useReading()
+  const region = params.get('region') || state.region?.sido || '11'
   const [regions, setRegions] = useState([])
   const [result, setResult] = useState({ status: 'loading', items: [] })
   const now = useNow()

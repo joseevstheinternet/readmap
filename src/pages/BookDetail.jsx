@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
@@ -8,6 +8,7 @@ import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
 import { BookStats } from '../components/BookStats.jsx'
 import { useNow } from '../lib/useNow.js'
 import { formatDate, toDay } from '../lib/utils.js'
+import { regionLabel } from '../data/regions.js'
 
 export default function BookDetail() {
   const { id } = useParams()
@@ -26,17 +27,24 @@ export default function BookDetail() {
 
   useEffect(() => {
     setBook(null)
-    setLibs(null)
     setRecs(null)
     setStats(null)
     setError(null)
     setEditing(false)
     setLogOpen(false)
     getBook(id).then(setBook).catch((e) => setError(e.message))
-    getLibrariesWithBook(id).then(setLibs).catch(() => setLibs([]))
     getRecommendations(id).then(setRecs).catch(() => setRecs([]))
     getBookStats(id).then(setStats).catch(() => setStats(null))
   }, [id])
+
+  // 소장 도서관: 책이나 나의 지역이 바뀌면 다시 찾음 (별 누를 때마다 다시 부르진 않음)
+  const regionKey = `${state.region?.sido || '11'}-${state.region?.dtl || ''}`
+  useEffect(() => {
+    setLibs(null)
+    getLibrariesWithBook(id, state.region || undefined, state.libraries)
+      .then(setLibs)
+      .catch(() => setLibs({ favorites: [], nearby: [] }))
+  }, [id, regionKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error)
     return (
@@ -153,27 +161,28 @@ export default function BookDetail() {
       <section>
         <h2>읽는 방법</h2>
         <div className="card">
-          <h3>도서관에서 빌리기</h3>
+          <div className="lib-region">
+            <h3>도서관에서 빌리기</h3>
+            <Link to="/me">{regionLabel(state.region || { sido: '11' })} 기준 · 변경</Link>
+          </div>
           {!libs && <p className="muted small">소장 도서관 찾는 중…</p>}
-          {libs?.length === 0 && <p className="muted small">소장 도서관이 없습니다.</p>}
-          {libs?.map((lib) => {
-            const saved = state.libraries.some((l) => l.code === lib.code)
-            return (
-              <div key={lib.code} className="lib-row">
-                <div>
-                  <p className="lib-name">
-                    {lib.name}
-                    <OpenBadge hours={lib.hours} closed={lib.closed} now={now} />
-                  </p>
-                  <p className="muted small">{lib.address}</p>
-                </div>
-                <span className={`badge ${lib.available === true ? 'ok' : lib.available === false ? 'no' : ''}`}>
-                  {lib.available === true ? '대출 가능' : lib.available === false ? '대출 중' : '확인 불가'}
-                </span>
-                <StarButton on={saved} onClick={() => toggleLibrary(lib)} />
-              </div>
-            )
-          })}
+          {libs && libs.favorites.length > 0 && (
+            <>
+              <p className="lib-group">자주 가는 도서관</p>
+              {libs.favorites.map((lib) => (
+                <LibRow key={lib.code} lib={lib} saved now={now} onStar={() => toggleLibrary(lib)} />
+              ))}
+            </>
+          )}
+          {libs && (
+            <>
+              {libs.favorites.length > 0 && <p className="lib-group">{regionLabel(state.region || { sido: '11' })}</p>}
+              {libs.nearby.length === 0 && <p className="muted small">이 지역에 소장 도서관이 없습니다.</p>}
+              {libs.nearby.map((lib) => (
+                <LibRow key={lib.code} lib={lib} saved={state.libraries.some((l) => l.code === lib.code)} now={now} onStar={() => toggleLibrary(lib)} />
+              ))}
+            </>
+          )}
         </div>
         <a className="card link-card" href={`https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(book.title)}`} target="_blank" rel="noreferrer">
           <h3>서점에서 사기</h3>
@@ -208,5 +217,24 @@ export default function BookDetail() {
         </section>
       )}
     </>
+  )
+}
+
+// 도서관 한 줄: 이름 + 운영 상태, 주소, 대출 상태, 별
+function LibRow({ lib, saved, now, onStar }) {
+  const status =
+    lib.has === false ? ['', '미소장'] : lib.available === true ? ['ok', '대출 가능'] : lib.available === false ? ['no', '대출 중'] : ['', '확인 불가']
+  return (
+    <div className="lib-row">
+      <div>
+        <p className="lib-name">
+          {lib.name}
+          {lib.hours && <OpenBadge hours={lib.hours} closed={lib.closed} now={now} />}
+        </p>
+        <p className="muted small">{lib.address}</p>
+      </div>
+      <span className={`badge ${status[0]}`}>{status[1]}</span>
+      <StarButton on={saved} onClick={onStar} />
+    </div>
   )
 }
