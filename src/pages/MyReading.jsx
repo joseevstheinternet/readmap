@@ -5,7 +5,10 @@ import { getPopularBooks, USE_MOCK } from '../api/library.js'
 import { BookTower } from '../components/BookTower.jsx'
 import { ReadingCalendar } from '../components/ReadingCalendar.jsx'
 import { Progress } from '../components/Review.jsx'
-import { exportSvgAsPng, formatDate, USER_PALETTE } from '../lib/utils.js'
+import { exportSvgAsPng, formatDate, hash } from '../lib/utils.js'
+import { findPalette, bookColor } from '../lib/palettes.js'
+import { useCoverColors } from '../lib/coverColor.js'
+import { PalettePicker } from '../components/PalettePicker.jsx'
 import { useTheme } from '../lib/theme.js'
 
 const filters = [
@@ -28,6 +31,11 @@ export default function MyReading() {
   const reading = Object.values(state.reading || {}).sort((x, y) => y.logs[0].date.localeCompare(x.logs[0].date))
 
   useEffect(() => setHex(state.color || ''), [state.color])
+
+  // 목록 색 막대도 책탑과 같은 세트 색으로
+  const palette = findPalette(state.palette, state.color)
+  const coverColors = useCoverColors([...state.finished, ...reading])
+  const spineColor = (b) => bookColor(b.id, coverColors[b.id], palette, state.color, hash).bg
 
   const now = new Date()
   const books = state.finished.filter((b) => {
@@ -75,7 +83,7 @@ export default function MyReading() {
 
         {books.length > 0 ? (
           <>
-            <BookTower ref={towerRef} books={books} baseColor={theme.ink} bg={theme.bg} muted={theme.muted} />
+            <BookTower ref={towerRef} books={books} palette={palette} exclude={state.color} baseColor={theme.ink} bg={theme.bg} muted={theme.muted} />
             <div className="stats">
               <div><b>{books.length}</b><span>권</span></div>
               <div><b>{totalPages.toLocaleString()}</b><span>쪽</span></div>
@@ -105,12 +113,8 @@ export default function MyReading() {
           </label>
           <input value={hex} onChange={(e) => setHex(e.target.value)} onBlur={saveHex} maxLength={7} spellCheck={false} />
         </form>
-        <div className="mini-swatches">
-          {USER_PALETTE.map((c) => (
-            <button key={c} className={`mini-swatch ${state.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />
-          ))}
-        </div>
-        <p className="muted small">원을 누르거나 코드를 입력해 변경할 수 있습니다. 선택한 색은 앱 전체에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
+        <PalettePicker palette={palette.id} color={state.color} onPick={setColor} />
+        <p className="muted small">세트에서 고르거나 코드를 입력해 변경할 수 있습니다. 선택한 색은 앱 전체에, 세트는 책탑에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
         <div className="seg">
@@ -127,7 +131,7 @@ export default function MyReading() {
           <ul className="finished">
             {reading.map((r) => (
               <li key={r.id}>
-                <span className="spine" style={{ background: r.coverColor }} />
+                <span className="spine" style={{ background: spineColor(r) }} />
                 <div className="finished-body">
                   <Link to={`/book/${r.id}`}>{r.title}</Link>
                   <Progress page={r.logs[0].page} total={r.pages} />
@@ -147,7 +151,7 @@ export default function MyReading() {
         <ul className="finished">
           {[...state.finished].reverse().map((b) => (
             <li key={b.id}>
-              <span className="spine" style={{ background: b.coverColor }} />
+              <span className="spine" style={{ background: spineColor(b) }} />
               <div className="finished-body">
                 <Link to={`/book/${b.id}`}>{b.title}</Link>
                 {b.review && <p className="muted small">{b.review}</p>}

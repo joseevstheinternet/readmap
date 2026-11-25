@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import { ReadingProvider, useReading } from './store/reading.jsx'
-import { USER_PALETTE } from './lib/utils.js'
+import { PALETTES } from './lib/palettes.js'
+import { PalettePicker } from './components/PalettePicker.jsx'
 import { useApplyTheme } from './lib/theme.js'
 import { USE_MOCK } from './api/library.js'
 import Home from './pages/Home.jsx'
@@ -61,23 +62,14 @@ function Shell() {
 // 이 창은 테마와 상관없이 흰 배경 + 먹색 글자로 고정 (CSS .modal에서 변수 덮어씀)
 function ColorOnboarding() {
   const { setColor } = useReading()
-  const [picked, setPicked] = useState(USER_PALETTE[12])
-  const isCustom = !USER_PALETTE.includes(picked)
+  const [picked, setPicked] = useState({ palette: PALETTES[0].id, color: PALETTES[0].colors[0].bg })
   return (
     <div className="modal-bg">
       <div className="modal">
         <h2>나를 나타낼 색 선택</h2>
-        <p className="muted small">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다.</p>
-        <div className="swatches">
-          {USER_PALETTE.map((c) => (
-            <button key={c} className={`swatch ${picked === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setPicked(c)} aria-label={c} />
-          ))}
-          <label className={`swatch custom ${isCustom ? 'on' : ''}`} style={isCustom ? { background: picked } : undefined} title="직접 고르기">
-            <input type="color" value={picked} onChange={(e) => setPicked(e.target.value)} />
-            {!isCustom && '+'}
-          </label>
-        </div>
-        <button className="btn primary full" onClick={() => setColor(picked)}>
+        <p className="muted small">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다. 책탑은 고른 세트의 색으로 쌓입니다.</p>
+        <PalettePicker palette={picked.palette} color={picked.color} onPick={(color, palette) => setPicked({ palette, color })} />
+        <button className="btn primary full" onClick={() => setColor(picked.color, picked.palette)}>
           시작하기
         </button>
       </div>

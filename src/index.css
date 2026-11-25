@@ -318,3 +318,12 @@ button.cal-cell { border: none; background: none; font: inherit; color: inherit;
 .cal-day-body b { font-size: 14px; }
 .cal-cell.multi .cal-cover { padding-bottom: 20px; }
 .cal-cell.multi .cal-cover i { display: block; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+
+/* 팔레트 세트 */
+.palettes { display: grid; gap: 8px; margin: 12px 0 16px; }
+.palette { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; }
+.palette-name { font-size: 12px; color: var(--muted); }
+.palette.on .palette-name { color: var(--ink); font-weight: 600; }
+.palette-chips { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.08); }
+.palette-chip { flex: 1; height: 34px; border: 0; padding: 0; font-size: 11px; font-weight: 500; letter-spacing: 0; position: relative; }
+.palette-chip.on { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px #fff; }

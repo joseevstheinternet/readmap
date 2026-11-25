@@ -1,12 +1,42 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// dev·preview: /api/cover?url= 를 Node에서 대신 받아 CORS 허용해서 넘김 (배포에선 functions/api/cover.js)
+function coverProxy() {
+  const handler = async (req, res) => {
+    try {
+      const target = new URL(req.url, 'http://x').searchParams.get('url') || ''
+      const upstream = await fetch(target)
+      const type = upstream.headers.get('content-type') || ''
+      if (!upstream.ok || !type.startsWith('image/')) {
+        res.statusCode = 502
+        return res.end()
+      }
+      res.setHeader('content-type', type)
+      res.setHeader('access-control-allow-origin', '*')
+      res.end(Buffer.from(await upstream.arrayBuffer()))
+    } catch {
+      res.statusCode = 502
+      res.end()
+    }
+  }
+  return {
+    name: 'cover-proxy',
+    configureServer(server) {
+      server.middlewares.use('/api/cover', handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/cover', handler)
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
     base: '/', // 하위 주소(/book/...)에서도 파일 경로가 맞게 절대 경로
-    plugins: [react()],
+    plugins: [react(), coverProxy()],
     server: {
       // dev: /api/library/<endpoint> → 정보나루 프록시 (authKey 붙임)
       proxy: {

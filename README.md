@@ -26,6 +26,7 @@ npm run dev
 - Build command `npm run build`, output `dist`
 - 환경변수: `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `NL_CERT_KEY`
 - `functions/api/library/[endpoint].js` 정보나루 프록시, `functions/api/seoji.js` 국립중앙도서관 쪽수
+- `functions/api/cover.js` 표지 이미지 대리 요청 (CORS 허용, 책탑 대표 색 추출용)
 - 응답은 Cloudflare 캐시에 저장 (대출 가능 여부 제외)
 
 ## 구조
