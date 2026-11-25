@@ -53,15 +53,31 @@ function pointFrom(color, paletteId, bg) {
   const c = (color || '').toLowerCase()
   const entry = findPalette(paletteId, color).colors.find((x) => x.bg.toLowerCase() === c)
   if (!entry) return { point: INK, onPoint: '#ffffff' }
-  let point = entry.text
-  for (let t = 0.05; t <= 0.9 && contrast(point, bg) < 3.5; t += 0.05) point = mix(entry.text, INK, t)
+  const point = boost(entry.text, bg, INK, 3.5)
   const onPoint = contrast(point, '#ffffff') >= contrast(point, INK) ? '#ffffff' : INK
   return { point, onPoint }
+}
+
+// 대비가 target보다 약하면 to 쪽으로 조금씩 섞음
+function boost(color, against, to, target) {
+  let out = color
+  for (let t = 0.05; t <= 0.9 && contrast(out, against) < target; t += 0.05) out = mix(color, to, t)
+  return out
 }
 
 export function themeFromColor(color, dark, paletteId) {
   const tone = lightTone(/^#[0-9a-f]{6}$/i.test(color || '') ? color : DEFAULT_COLOR)
   if (dark) {
+    // 세트에서 고른 어두운 색이면 다크 모드 배경·글자를 그 세트 쌍 그대로 (글자는 읽힐 만큼만 밝힘)
+    const c = (color || '').toLowerCase()
+    const entry = findPalette(paletteId, color).colors.find((x) => x.bg.toLowerCase() === c)
+    if (entry && luminance(entry.bg) < 0.12) {
+      const bg = entry.bg
+      const ink = boost(entry.text, bg, '#ffffff', 7)
+      const point = boost(entry.text, bg, '#ffffff', 3.5)
+      const paper = mix(bg, ink, 0.06)
+      return { bg, paper, ink, muted: mix(ink, bg, 0.42), line: mix(ink, bg, 0.78), point, onPoint: contrast(point, bg) >= contrast(point, '#ffffff') ? bg : '#ffffff' }
+    }
     const paper = mix(DARK_BG, tone, 0.06)
     return { bg: DARK_BG, paper, ink: tone, muted: mix(tone, DARK_BG, 0.42), line: mix(tone, DARK_BG, 0.78), point: tone, onPoint: paper }
   }
