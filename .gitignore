@@ -5,3 +5,6 @@ dist
 
 # 정보나루 API 매뉴얼 (참고용, 저장소에 안 올림)
 *.pdf
+
+# Claude가 보낸 미리보기 사진이 저장되는 폴더
+Claude outputs/
