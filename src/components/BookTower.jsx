@@ -24,7 +24,7 @@ function fitTitle(title, maxWidth, size) {
   return out + '…'
 }
 
-export const BookTower = forwardRef(function BookTower({ books, palette = PALETTES[0], exclude, baseColor, bg, muted }, ref) {
+export const BookTower = forwardRef(function BookTower({ books, palette = PALETTES[0], exclude, dark, baseColor, bg, muted }, ref) {
   const coverColors = useCoverColors(books) // 실제 표지에서 뽑은 대표 색
   const items = books.map((b) => {
     const r = hash(b.id)
@@ -41,7 +41,8 @@ export const BookTower = forwardRef(function BookTower({ books, palette = PALETT
   const towerHeight = items.reduce((sum, it) => sum + it.h, 0)
   const H = Math.max(240, towerHeight + 110)
   const baseY = H - 44
-  const ink = baseColor || '#333'
+  // 그림자는 늘 검정 계열 (다크 모드에서 글자색을 쓰면 빛나 보임), 다크에선 더 진하게
+  const shadow = dark ? { fill: '#000', opacity: 0.6 } : { fill: baseColor || '#333', opacity: 0.22 }
   let y = baseY // 받침대 위에서부터 쌓아 올림
 
   return (
@@ -53,7 +54,7 @@ export const BookTower = forwardRef(function BookTower({ books, palette = PALETT
           <feGaussianBlur stdDeviation="4" />
         </filter>
       </defs>
-      <ellipse cx={W / 2} cy={baseY + 2} rx={118} ry={5} fill={ink} opacity="0.22" filter="url(#tower-shadow-blur)" />
+      <ellipse cx={W / 2} cy={baseY + 2} rx={118} ry={5} fill={shadow.fill} opacity={shadow.opacity} filter="url(#tower-shadow-blur)" />
       {items.map((it) => {
         y -= it.h
         const size = Math.min(12, it.h - 5)

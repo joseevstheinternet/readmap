@@ -38,6 +38,12 @@ export default function BookDetail() {
   }, [id])
 
   // 소장 도서관: 책이나 나의 지역이 바뀌면 다시 찾음 (별 누를 때마다 다시 부르진 않음)
+  // 자주 가는 도서관 + 지역 도서관을 합쳐서, 별 켠 곳은 위 묶음 / 끈 곳은 아래 묶음으로 바로 이동
+  // 같은 도서관이 둘 다 있으면 지역 쪽 정보(운영시간 등)를 씀
+  const allLibs = libs ? [...new Map([...libs.favorites, ...libs.nearby].map((l) => [l.code, l])).values()] : []
+  const isSaved = (lib) => state.libraries.some((l) => l.code === lib.code)
+  const saved = sortLibs(allLibs.filter(isSaved))
+  const others = sortLibs(allLibs.filter((l) => !isSaved(l)))
   const regionKey = `${state.region?.sido || '11'}-${state.region?.dtl || ''}`
   useEffect(() => {
     setLibs(null)
@@ -166,20 +172,20 @@ export default function BookDetail() {
             <Link to="/me">{regionLabel(state.region || { sido: '11' })} 기준 · 변경</Link>
           </div>
           {!libs && <p className="muted small">소장 도서관 찾는 중…</p>}
-          {libs && libs.favorites.length > 0 && (
+          {libs && saved.length > 0 && (
             <>
               <p className="lib-group">자주 가는 도서관</p>
-              {libs.favorites.map((lib) => (
+              {saved.map((lib) => (
                 <LibRow key={lib.code} lib={lib} saved now={now} onStar={() => toggleLibrary(lib)} />
               ))}
             </>
           )}
-          {libs && (
+          {libs && (others.length > 0 || saved.length === 0) && (
             <>
-              {libs.favorites.length > 0 && <p className="lib-group">{regionLabel(state.region || { sido: '11' })}</p>}
-              {libs.nearby.length === 0 && <p className="muted small">이 지역에 소장 도서관이 없습니다.</p>}
-              {libs.nearby.map((lib) => (
-                <LibRow key={lib.code} lib={lib} saved={state.libraries.some((l) => l.code === lib.code)} now={now} onStar={() => toggleLibrary(lib)} />
+              {saved.length > 0 && <p className="lib-group">{regionLabel(state.region || { sido: '11' })}</p>}
+              {others.length === 0 && <p className="muted small">이 지역에 소장 도서관이 없습니다.</p>}
+              {others.map((lib) => (
+                <LibRow key={lib.code} lib={lib} saved={false} now={now} onStar={() => toggleLibrary(lib)} />
               ))}
             </>
           )}
@@ -219,6 +225,10 @@ export default function BookDetail() {
     </>
   )
 }
+
+// 대출 가능 → 대출 중·확인 불가 → 미소장 순
+const libRank = (lib) => (lib.has === false ? 2 : lib.available === true ? 0 : 1)
+const sortLibs = (libs) => [...libs].sort((a, b) => libRank(a) - libRank(b))
 
 // 도서관 한 줄: 이름 + 운영 상태, 주소, 대출 상태, 별
 function LibRow({ lib, saved, now, onStar }) {

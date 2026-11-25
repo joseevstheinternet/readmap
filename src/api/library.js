@@ -309,13 +309,11 @@ export async function getLibrariesWithBook(id, region = { sido: '11', dtl: '' },
   if (USE_MOCK) {
     await wait()
     const mark = (lib) => ({ ...lib, has: true, available: hash(id + lib.code) % 2 === 0 })
-    const favCodes = favorites.map((f) => f.code)
     return {
       favorites: favorites.map((f) => ({ ...f, has: hash(id + f.code) % 3 !== 0, available: hash(id + f.code) % 2 === 0 })),
-      nearby: mockLibraries.filter((l) => !favCodes.includes(l.code)).map(mark),
+      nearby: mockLibraries.map(mark),
     }
   }
-  const favCodes = favorites.map((f) => f.code)
   const params = { isbn: id, region: region.sido || '11', pageSize: 10 }
   if (region.dtl) params.dtl_region = region.dtl
   const [favs, r] = await Promise.all([
@@ -330,7 +328,6 @@ export async function getLibrariesWithBook(id, region = { sido: '11', dtl: '' },
       hours: decodeEntities(lib.operatingTime || ''),
       closed: decodeEntities(lib.closed || ''),
     }))
-    .filter((lib) => !favCodes.includes(lib.code))
   return { favorites: favs, nearby: await Promise.all(libs.map((lib) => checkBook(lib, id))) }
 }
 

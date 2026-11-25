@@ -84,7 +84,7 @@ export default function MyReading() {
 
         {books.length > 0 ? (
           <>
-            <BookTower ref={towerRef} books={books} palette={palette} exclude={state.color} baseColor={theme.ink} bg={theme.bg} muted={theme.muted} />
+            <BookTower ref={towerRef} books={books} palette={palette} exclude={state.color} dark={theme.dark} baseColor={theme.ink} bg={theme.bg} muted={theme.muted} />
             <div className="stats">
               <div><b>{books.length}</b><span>권</span></div>
               <div><b>{totalPages.toLocaleString()}</b><span>쪽</span></div>
