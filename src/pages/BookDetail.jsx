@@ -95,9 +95,12 @@ export default function BookDetail() {
       <div className="detail-hero">
         <BookCover book={book} size="lg" />
         <div>
-          <h1 className="detail-title">{book.title}</h1>
+          {/* 제목 · 저자 한 줄 (저자는 흐린 색) */}
+          <h1 className="detail-title">
+            {book.title}
+            {book.author && <span className="detail-author"> · {book.author}</span>}
+          </h1>
           {book.subtitle && <p className="detail-subtitle">{book.subtitle}</p>}
-          <p className="muted">{book.author}</p>
           <p className="muted small">
             {[book.publisher, book.year, book.pages && `${book.pages}쪽`].filter(Boolean).join(' · ')}
           </p>
@@ -105,7 +108,20 @@ export default function BookDetail() {
         </div>
       </div>
 
-      {book.description && <p className="desc">{book.description}</p>}
+      {book.description && (() => {
+        const { text, cut } = formatDesc(book.description)
+        return (
+          <div className="desc-wrap">
+            <p className="desc">
+              {text}
+              {cut && '…'}
+            </p>
+            {cut && (
+              <a className="more-link" href={kyoboUrl(book.title)} target="_blank" rel="noreferrer">교보문고에서 검색</a>
+            )}
+          </div>
+        )
+      })()}
 
       {editing ? (
         <ReviewForm initial={mine} finished={!!mine} defaultStart={reading?.startDate} onSave={onSave} onCancel={() => setEditing(false)} />
@@ -165,12 +181,22 @@ export default function BookDetail() {
       )}
 
       <section>
-        <h2>읽는 방법</h2>
+        <h2>사람들의 기록</h2>
+        {reviews.length === 0 ? (
+          <p className="muted small">아직 기록이 없습니다.</p>
+        ) : (
+          <ul className="reviews">
+            {reviews.map((r, i) => <ReviewItem key={r.mine ? 'me' : i} r={r} />)}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <div className="section-head">
+          <h2>소장 도서관</h2>
+          <Link className="text-btn" to="/me">{regionLabel(state.region || { sido: '11' })} 기준 · 변경</Link>
+        </div>
         <div className="card">
-          <div className="lib-region">
-            <h3>도서관에서 빌리기</h3>
-            <Link to="/me">{regionLabel(state.region || { sido: '11' })} 기준 · 변경</Link>
-          </div>
           {!libs && <p className="muted small">소장 도서관 찾는 중…</p>}
           {libs && saved.length > 0 && (
             <>
@@ -190,21 +216,6 @@ export default function BookDetail() {
             </>
           )}
         </div>
-        <a className="card link-card" href={`https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(book.title)}`} target="_blank" rel="noreferrer">
-          <h3>서점에서 사기</h3>
-          <span className="muted small">교보문고에서 검색 →</span>
-        </a>
-      </section>
-
-      <section>
-        <h2>사람들의 기록</h2>
-        {reviews.length === 0 ? (
-          <p className="muted small">아직 기록이 없습니다.</p>
-        ) : (
-          <ul className="reviews">
-            {reviews.map((r, i) => <ReviewItem key={r.mine ? 'me' : i} r={r} />)}
-          </ul>
-        )}
       </section>
 
       {stats && (
@@ -224,6 +235,18 @@ export default function BookDetail() {
       )}
     </>
   )
+}
+
+const kyoboUrl = (title) => `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(title)}`
+
+// 정보나루 소개글은 줄바꿈이 빠지고 200자 안쪽에서 잘려서 옴
+// 한글 뒤 문장부호에 바로 글자가 붙어 있으면 거기서 줄바꿈, 끝의 ...는 떼고 잘렸다고 표시
+function formatDesc(raw) {
+  let text = raw.trim()
+  const cut = /(\.\.\.|…)$/.test(text)
+  if (cut) text = text.replace(/(\.\.\.|…)$/, '').trimEnd()
+  text = text.replace(/([가-힣][.!?])(?=[^\s.!?…,)\]』」"'’”])/g, '$1\n')
+  return { text, cut }
 }
 
 // 대출 가능 → 대출 중·확인 불가 → 미소장 순

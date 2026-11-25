@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, Link } from 'react-router-dom'
 import { ReadingProvider, useReading } from './store/reading.jsx'
 import { PALETTES } from './lib/palettes.js'
 import { PalettePicker } from './components/PalettePicker.jsx'
@@ -38,6 +38,11 @@ function Shell() {
   return (
     <div className="app">
       {USE_MOCK && <div className="mock-banner">예시 데이터 모드</div>}
+      {/* 어느 화면에서든 위에 고정되는 헤더: 로고는 홈, 색 원은 나의 독서로 */}
+      <header className="app-head">
+        <Link to="/" className="logo">READMAP</Link>
+        <Link to="/me" className="me-dot" style={{ background: state.color || '#ccc' }} aria-label="나의 독서" />
+      </header>
       <main className="page">
         <Routes>
           <Route path="/" element={<Home />} />

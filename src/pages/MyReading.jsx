@@ -9,6 +9,7 @@ import { exportSvgAsPng, formatDate, hash } from '../lib/utils.js'
 import { findPalette, bookColor } from '../lib/palettes.js'
 import { useCoverColors } from '../lib/coverColor.js'
 import { PalettePicker } from '../components/PalettePicker.jsx'
+import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 import { RegionPicker } from '../components/RegionPicker.jsx'
 import { useTheme } from '../lib/theme.js'
 
@@ -18,6 +19,8 @@ const filters = [
   { key: 'month', label: '이번 달' },
 ]
 
+const VIEWS = [['tower', '책탑'], ['calendar', '캘린더']]
+
 export default function MyReading() {
   const { state, setColor, setRegion, setMode, fillSample, clearSample, removeFinished, toggleLibrary } = useReading()
   const hasSample = state.finished.some(isSample)
@@ -26,6 +29,7 @@ export default function MyReading() {
   const theme = useTheme()
   const [filter, setFilter] = useState('all')
   const [view, setView] = useState('tower') // 'tower' | 'calendar'
+  const pane = usePaneClass(VIEWS, view)
   const [hex, setHex] = useState(state.color || '')
   const towerRef = useRef(null)
   // 읽는 중: 최근에 기록한 순
@@ -56,16 +60,10 @@ export default function MyReading() {
 
   return (
     <>
-      <h1 className="page-title">나의 독서</h1>
-
-      <div className="view-tabs" role="tablist">
-        {[['tower', '책탑'], ['calendar', '캘린더']].map(([key, label]) => (
-          <button key={key} role="tab" aria-selected={view === key} className={view === key ? 'on' : ''} onClick={() => setView(key)}>{label}</button>
-        ))}
-      </div>
+      <ViewTabs tabs={VIEWS} value={view} onChange={setView} />
 
       {view === 'calendar' ? (
-        <section className="card">
+        <section className={`card ${pane}`} key="calendar">
           <ReadingCalendar finished={state.finished} reading={reading} />
           {state.finished.length === 0 && reading.length === 0 && (
             <div className="empty">
@@ -75,7 +73,7 @@ export default function MyReading() {
           )}
         </section>
       ) : (
-      <section className="card tower-card">
+      <section className={`card tower-card ${pane}`} key="tower">
         <div className="seg">
           {filters.map((f) => (
             <button key={f.key} className={filter === f.key ? 'on' : ''} onClick={() => setFilter(f.key)}>{f.label}</button>

@@ -46,11 +46,6 @@ export default function Home() {
 
   return (
     <>
-      <header className="home-head">
-        <h1 className="logo">READMAP</h1>
-        <span className="me-dot" style={{ background: state.color || '#ccc' }} />
-      </header>
-
       <form onSubmit={onSearch} className="searchbar">
         <input name="q" placeholder="책 제목, 저자로 찾기" />
         <button className="btn primary">검색</button>

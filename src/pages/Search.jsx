@@ -5,22 +5,23 @@ import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
 import { StarButton, OpenBadge } from '../components/Icons.jsx'
 import { useNow } from '../lib/useNow.js'
+import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 
 const LIB_LIMIT = 50
+const TABS = [['book', '책'], ['lib', '도서관']]
 
 export default function Search() {
   const [params, setParams] = useSearchParams()
   const type = params.get('type') === 'lib' ? 'lib' : 'book'
+  const pane = usePaneClass(TABS, type)
 
   return (
     <>
-      <h1 className="page-title">검색</h1>
-      <div className="seg seg-2">
-        <button className={type === 'book' ? 'on' : ''} onClick={() => setParams({})}>책</button>
-        <button className={type === 'lib' ? 'on' : ''} onClick={() => setParams({ type: 'lib' })}>도서관</button>
+      <ViewTabs tabs={TABS} value={type} onChange={(key) => setParams(key === 'lib' ? { type: 'lib' } : {})} />
+      <div className={pane} key={type}>
+        {type === 'book' && <BookSearch params={params} setParams={setParams} />}
+        {type === 'lib' && <LibrarySearch params={params} setParams={setParams} />}
       </div>
-      {type === 'book' && <BookSearch params={params} setParams={setParams} />}
-      {type === 'lib' && <LibrarySearch params={params} setParams={setParams} />}
     </>
   )
 }
@@ -121,12 +122,12 @@ function LibrarySearch({ params, setParams }) {
       {result.status === 'error' && <p className="error">{result.message}</p>}
       {result.status === 'done' && (
         <>
-          <p className="muted small">
+          <p className="muted small center">
             {q ? `‘${q}’ ` : ''}도서관 {result.items.length}곳
-            {result.items.length > LIB_LIMIT && ` · 상위 ${LIB_LIMIT}곳 표시`}
+            {result.items.length > LIB_LIMIT && ` 중 상위 ${LIB_LIMIT}곳 표시`}
           </p>
           {result.items.length === 0 && <p className="empty">검색 결과가 없습니다.</p>}
-          <div className="list">
+          <div className="list lib-cards">
             {result.items.slice(0, LIB_LIMIT).map((lib) => {
               const saved = state.libraries.some((l) => l.code === lib.code)
               return (
@@ -138,9 +139,12 @@ function LibrarySearch({ params, setParams }) {
                     </div>
                     <StarButton on={saved} onClick={() => toggleLibrary(lib)} />
                   </div>
-                  <p className="lib-meta">{lib.address}</p>
-                  {lib.hours && <p className="lib-meta">운영 {lib.hours}</p>}
-                  {lib.closed && <p className="lib-meta">휴관 {lib.closed}</p>}
+                  {/* 주소·운영·휴관 세 줄은 한 묶음으로 촘촘하게 */}
+                  <div className="lib-meta-group">
+                    <p className="lib-meta">{lib.address}</p>
+                    {lib.hours && <p className="lib-meta">운영 {lib.hours}</p>}
+                    {lib.closed && <p className="lib-meta">휴관 {lib.closed}</p>}
+                  </div>
                   {(lib.tel || lib.homepage) && (
                     <div className="lib-links">
                       {lib.tel && <span>{lib.tel}</span>}
