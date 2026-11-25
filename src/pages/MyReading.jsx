@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReading, isSample } from '../store/reading.jsx'
 import { getPopularBooks, USE_MOCK } from '../api/library.js'
-import { BookTower } from '../components/BookTower.jsx'
+import { BookShelf } from '../components/BookShelf.jsx'
 import { ReadingCalendar } from '../components/ReadingCalendar.jsx'
 import { Progress } from '../components/Review.jsx'
 import { exportSvgAsPng, formatDate, hash } from '../lib/utils.js'
@@ -19,7 +19,7 @@ const filters = [
   { key: 'month', label: '이번 달' },
 ]
 
-const VIEWS = [['tower', '책탑'], ['calendar', '캘린더']]
+const VIEWS = [['tower', '책장'], ['calendar', '캘린더']]
 
 export default function MyReading() {
   const { state, setColor, setRegion, setMode, fillSample, clearSample, removeFinished, toggleLibrary } = useReading()
@@ -37,7 +37,7 @@ export default function MyReading() {
 
   useEffect(() => setHex(state.color || ''), [state.color])
 
-  // 목록 색 막대도 책탑과 같은 세트 색으로
+  // 목록 색 막대도 책장과 같은 세트 색으로
   const palette = findPalette(state.palette, state.color)
   const coverColors = useCoverColors([...state.finished, ...reading])
   const spineColor = (b) => bookColor(b.id, coverColors[b.id], palette, state.color, hash).bg
@@ -50,7 +50,7 @@ export default function MyReading() {
     return true
   })
   const totalPages = books.reduce((sum, b) => sum + (b.pages || 0), 0)
-  const heightCm = (totalPages * 0.0065).toFixed(1) // 한 쪽 ≈ 0.065mm 기준 어림값
+  const widthCm = (totalPages * 0.0065).toFixed(1) // 책장에서 차지하는 너비, 한 쪽 ≈ 0.065mm 기준 어림값
 
   function saveHex(e) {
     e.preventDefault()
@@ -82,20 +82,20 @@ export default function MyReading() {
 
         {books.length > 0 ? (
           <>
-            <BookTower ref={towerRef} books={books} palette={palette} exclude={state.color} dark={theme.dark} baseColor={theme.ink} bg={theme.bg} muted={theme.muted} />
+            <BookShelf books={books} palette={palette} exclude={state.color} exportRef={towerRef} bg={theme.bg} ink={theme.point} muted={theme.muted} />
             <div className="stats">
               <div><b>{books.length}</b><span>권</span></div>
               <div><b>{totalPages.toLocaleString()}</b><span>쪽</span></div>
-              <div><b>{heightCm}</b><span>cm 높이</span></div>
+              <div><b>{widthCm}</b><span>cm 너비</span></div>
             </div>
-            <button className="btn full" onClick={() => exportSvgAsPng(towerRef.current, 'readmap-책탑.png')}>
+            <button className="btn full" onClick={() => exportSvgAsPng(towerRef.current, 'readmap-책장.png')}>
               이미지로 저장
             </button>
           </>
         ) : (
           <div className="empty">
             <p>아직 쌓인 책이 없습니다.</p>
-            <p className="muted small">책 상세에서 ‘완독’을 누르면 책탑에 쌓입니다.</p>
+            <p className="muted small">책 상세에서 ‘완독’을 누르면 책장에 꽂힙니다.</p>
             {state.finished.length === 0 && (
               <button className="btn" onClick={loadSample}>샘플로 미리보기</button>
             )}
@@ -113,7 +113,7 @@ export default function MyReading() {
           <input value={hex} onChange={(e) => setHex(e.target.value)} onBlur={saveHex} maxLength={7} spellCheck={false} />
         </form>
         <PalettePicker palette={palette.id} color={state.color} onPick={setColor} />
-        <p className="muted small">세트에서 고르거나 코드를 입력해 변경할 수 있습니다. 선택한 색은 앱 전체에, 세트는 책탑에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
+        <p className="muted small">세트에서 고르거나 코드를 입력해 변경할 수 있습니다. 선택한 색은 앱 전체에, 세트는 책장에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
         <div className="seg">

@@ -43,7 +43,7 @@ export function ReviewForm({ initial, finished, defaultStart, onSave, onCancel }
       </label>
       <div className="form-actions">
         <button type="button" className="btn" onClick={onCancel}>취소</button>
-        <button className="btn primary">{finished ? '저장' : '책탑에 쌓기'}</button>
+        <button className="btn primary">{finished ? '저장' : '책장에 꽂기'}</button>
       </div>
     </form>
   )

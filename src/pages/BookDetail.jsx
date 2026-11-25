@@ -3,12 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
-import { StarButton, OpenBadge } from '../components/Icons.jsx'
+import { StarButton, OpenBadge, ArrowIcon } from '../components/Icons.jsx'
 import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
 import { BookStats } from '../components/BookStats.jsx'
 import { useNow } from '../lib/useNow.js'
 import { formatDate, toDay } from '../lib/utils.js'
 import { regionLabel } from '../data/regions.js'
+import { Receipt } from '../components/Receipt.jsx'
 
 export default function BookDetail() {
   const { id } = useParams()
@@ -24,6 +25,8 @@ export default function BookDetail() {
   const [totalInput, setTotalInput] = useState('')
   const [logOpen, setLogOpen] = useState(false)
   const now = useNow()
+  // 완독 영수증: 처음 완독 기록할 때만 (고칠 땐 안 나옴). 훅이라 아래 early return보다 위에
+  const [receipt, setReceipt] = useState(null)
 
   useEffect(() => {
     setBook(null)
@@ -55,7 +58,7 @@ export default function BookDetail() {
   if (error)
     return (
       <>
-        <button className="back" onClick={() => navigate(-1)}>← 뒤로</button>
+        <button className="back arrow-link" onClick={() => navigate(-1)}><ArrowIcon left /> 뒤로</button>
         <p className="error">{error}</p>
       </>
     )
@@ -84,13 +87,21 @@ export default function BookDetail() {
 
   function onSave(record) {
     if (mine) updateFinished(id, record)
-    else addFinished(book, record)
+    else {
+      addFinished(book, record)
+      const year = new Date(record.date).getFullYear()
+      setReceipt({
+        record,
+        nthYear: state.finished.filter((f) => new Date(f.date).getFullYear() === year).length + 1,
+        total: state.finished.length + 1,
+      })
+    }
     setEditing(false)
   }
 
   return (
     <>
-      <button className="back" onClick={() => navigate(-1)}>← 뒤로</button>
+      <button className="back arrow-link" onClick={() => navigate(-1)}><ArrowIcon left /> 뒤로</button>
 
       <div className="detail-hero">
         <BookCover book={book} size="lg" />
@@ -117,7 +128,7 @@ export default function BookDetail() {
               {cut && '…'}
             </p>
             {cut && (
-              <a className="more-link" href={kyoboUrl(book.title)} target="_blank" rel="noreferrer">교보문고에서 검색</a>
+              <a className="more-link arrow-link" href={kyoboUrl(book.title)} target="_blank" rel="noreferrer">교보문고에서 검색 <ArrowIcon /></a>
             )}
           </div>
         )
@@ -233,6 +244,7 @@ export default function BookDetail() {
           </Shelf>
         </section>
       )}
+      {receipt && <Receipt book={book} {...receipt} onClose={() => setReceipt(null)} />}
     </>
   )
 }
@@ -267,7 +279,7 @@ function LibRow({ lib, saved, now, onStar }) {
         <p className="muted small">{lib.address}</p>
       </div>
       <span className={`badge ${status[0]}`}>{status[1]}</span>
-      <StarButton on={saved} onClick={onStar} />
+      <StarButton id={lib.code} on={saved} onClick={onStar} />
     </div>
   )
 }

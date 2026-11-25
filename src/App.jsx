@@ -5,6 +5,7 @@ import { PALETTES } from './lib/palettes.js'
 import { PalettePicker } from './components/PalettePicker.jsx'
 import { RegionPicker } from './components/RegionPicker.jsx'
 import { useApplyTheme } from './lib/theme.js'
+import { HomeIcon, SearchIcon, ShelfIcon } from './components/Icons.jsx'
 import { USE_MOCK } from './api/library.js'
 import Home from './pages/Home.jsx'
 import Search from './pages/Search.jsx'
@@ -12,9 +13,9 @@ import BookDetail from './pages/BookDetail.jsx'
 import MyReading from './pages/MyReading.jsx'
 
 const tabs = [
-  { to: '/', label: '홈', end: true },
-  { to: '/search', label: '검색' },
-  { to: '/me', label: '나의 독서' },
+  { to: '/', label: '홈', Icon: HomeIcon, end: true },
+  { to: '/search', label: '검색', Icon: SearchIcon },
+  { to: '/me', label: '나의 독서', Icon: ShelfIcon },
 ]
 
 // 예전 주소(#/book/...)로 들어오면 새 주소(/book/...)로 바꿔 줌
@@ -53,9 +54,10 @@ function Shell() {
         </Routes>
       </main>
       <nav className="tabbar">
-        {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>
-            {t.label}
+        {/* 아이콘만, 이름은 스크린리더용. 고른 탭은 아이콘을 다시 그리며 톡 튐 (key로 애니메이션 재시작) */}
+        {tabs.map(({ to, label, Icon, end }) => (
+          <NavLink key={to} to={to} end={end} aria-label={label} title={label} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>
+            {({ isActive }) => <Icon key={isActive ? 'on' : 'off'} />}
           </NavLink>
         ))}
       </nav>
@@ -74,7 +76,7 @@ function ColorOnboarding() {
     <div className="modal-bg">
       <div className="modal">
         <h2>나를 나타낼 색 선택</h2>
-        <p className="muted small">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다. 책탑은 고른 세트의 색으로 쌓입니다.</p>
+        <p className="muted small">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다. 책장의 책은 고른 세트의 색으로 꽂힙니다.</p>
         <PalettePicker palette={picked.palette} color={picked.color} onPick={(color, palette) => setPicked({ palette, color })} />
         <p className="modal-label">자주 가는 지역</p>
         <RegionPicker value={region} onChange={setRegionDraft} />

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { getOpenStatus } from '../lib/openStatus.js'
 
 // 모서리 둥근 별 (stroke-linejoin round로 꼭짓점을 굴림)
@@ -16,9 +17,25 @@ export function StarIcon({ filled, size = 20 }) {
 }
 
 // 자주 가는 도서관 저장 버튼
-export function StarButton({ on, onClick }) {
+// 누를 때만 애니메이션: 켜면 톡 커지며 채워지고, 끄면 살짝 줄었다 돌아옴 (처음 그릴 땐 가만히)
+// 별을 누르면 도서관이 다른 묶음으로 옮겨지며 버튼이 새로 그려짐 → 방금 누른 별(id)을 기억해 뒀다가 새 버튼에서 이어서 애니메이션
+let lastToggle = { id: null, t: 0 }
+export function StarButton({ id, on, onClick }) {
+  const [anim, setAnim] = useState(() =>
+    id && lastToggle.id === id && Date.now() - lastToggle.t < 400 ? (on ? 'anim-on' : 'anim-off') : ''
+  )
   return (
-    <button className={`star ${on ? 'on' : ''}`} onClick={onClick} aria-label="자주 가는 도서관" aria-pressed={on}>
+    <button
+      className={`star ${on ? 'on' : ''} ${anim}`}
+      onClick={(e) => {
+        lastToggle = { id, t: Date.now() }
+        setAnim(on ? 'anim-off' : 'anim-on')
+        onClick(e)
+      }}
+      onAnimationEnd={() => setAnim('')}
+      aria-label="자주 가는 도서관"
+      aria-pressed={on}
+    >
       <StarIcon filled={on} />
     </button>
   )
@@ -29,3 +46,51 @@ export function OpenBadge({ hours, closed, now }) {
   const { status, label } = getOpenStatus(hours, closed, now)
   return <span className={`open-badge ${status}`}>{label}</span>
 }
+
+// ── 선 아이콘 (24px 격자, 선 굵기 1.8, 끝·꺾임 둥글게로 통일) ──
+// pathLength=1 → CSS에서 선을 0→1로 그리는 애니메이션에 씀
+function LineIcon({ size = 24, className = '', children }) {
+  return (
+    <svg className={`line-icon ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  )
+}
+
+export const HomeIcon = (props) => (
+  <LineIcon {...props}>
+    <path pathLength="1" d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z" />
+  </LineIcon>
+)
+
+export const SearchIcon = (props) => (
+  <LineIcon {...props}>
+    <path pathLength="1" d="M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0z" />
+    <path pathLength="1" d="m15.5 15.5 4 4" />
+  </LineIcon>
+)
+
+// 나의 독서 = 책장: 세운 책 두 권 + 기대 놓은 책 한 권 + 선반
+export const ShelfIcon = (props) => (
+  <LineIcon {...props}>
+    <path pathLength="1" d="M5 19V6h3.5v13" />
+    <path pathLength="1" d="M8.5 19V8.5H12V19" />
+    <path pathLength="1" d="m13.2 9.3 3.3-1 3 10.5-3.3.9z" />
+    <path pathLength="1" d="M3.5 19.5h17" />
+  </LineIcon>
+)
+
+export const ArrowIcon = ({ left, size = 14, ...props }) => (
+  <LineIcon size={size} className={`arrow-icon ${left ? 'left' : ''}`} {...props}>
+    <path d={left ? 'M19 12H5m6-6-6 6 6 6' : 'M5 12h14m-6-6 6 6-6 6'} />
+  </LineIcon>
+)
+
+export const ShareIcon = (props) => (
+  <LineIcon {...props}>
+    <path d="M12 4v11" />
+    <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+    <path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" />
+  </LineIcon>
+)

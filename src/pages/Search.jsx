@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { searchBooks, searchLibraries, getRegions } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
-import { StarButton, OpenBadge } from '../components/Icons.jsx'
+import { StarButton, OpenBadge, SearchIcon, ArrowIcon } from '../components/Icons.jsx'
 import { useNow } from '../lib/useNow.js'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 
@@ -52,7 +52,7 @@ function BookSearch({ params, setParams }) {
     <>
       <form onSubmit={onSubmit} className="searchbar">
         <input name="q" defaultValue={q} key={q} placeholder="책 제목, 저자, 장르" autoFocus />
-        <button className="btn primary">검색</button>
+        <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
       </form>
 
       {result.status === 'idle' && <p className="muted">예: 한강, 소설, 우주, 위로</p>}
@@ -115,7 +115,7 @@ function LibrarySearch({ params, setParams }) {
           ))}
         </select>
         <input name="q" defaultValue={q} key={q} placeholder="도서관 이름, 동네" />
-        <button className="btn primary">검색</button>
+        <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
       </form>
 
       {result.status === 'loading' && <p className="muted">찾는 중…</p>}
@@ -137,7 +137,7 @@ function LibrarySearch({ params, setParams }) {
                       <h3>{lib.name}</h3>
                       <OpenBadge hours={lib.hours} closed={lib.closed} now={now} />
                     </div>
-                    <StarButton on={saved} onClick={() => toggleLibrary(lib)} />
+                    <StarButton id={lib.code} on={saved} onClick={() => toggleLibrary(lib)} />
                   </div>
                   {/* 주소·운영·휴관 세 줄은 한 묶음으로 촘촘하게 */}
                   <div className="lib-meta-group">
@@ -149,7 +149,7 @@ function LibrarySearch({ params, setParams }) {
                     <div className="lib-links">
                       {lib.tel && <span>{lib.tel}</span>}
                       {lib.homepage && (
-                        <a href={lib.homepage} target="_blank" rel="noreferrer">홈페이지 →</a>
+                        <a className="arrow-link" href={lib.homepage} target="_blank" rel="noreferrer">홈페이지 <ArrowIcon /></a>
                       )}
                     </div>
                   )}
