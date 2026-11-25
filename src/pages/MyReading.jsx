@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReading } from '../store/reading.jsx'
 import { BookTower } from '../components/BookTower.jsx'
+import { ReadingCalendar } from '../components/ReadingCalendar.jsx'
 import { Progress } from '../components/Review.jsx'
 import { exportSvgAsPng, formatDate, USER_PALETTE } from '../lib/utils.js'
 import { useTheme } from '../lib/theme.js'
@@ -16,6 +17,7 @@ export default function MyReading() {
   const { state, setColor, setMode, fillSample, removeFinished, toggleLibrary } = useReading()
   const theme = useTheme()
   const [filter, setFilter] = useState('all')
+  const [view, setView] = useState('tower') // 'tower' | 'calendar'
   const [hex, setHex] = useState(state.color || '')
   const towerRef = useRef(null)
   // 읽는 중: 최근에 기록한 순
@@ -43,6 +45,23 @@ export default function MyReading() {
     <>
       <h1 className="page-title">나의 독서</h1>
 
+      <div className="view-tabs" role="tablist">
+        {[['tower', '책탑'], ['calendar', '캘린더']].map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={view === key} className={view === key ? 'on' : ''} onClick={() => setView(key)}>{label}</button>
+        ))}
+      </div>
+
+      {view === 'calendar' ? (
+        <section className="card">
+          <ReadingCalendar finished={state.finished} reading={reading} />
+          {state.finished.length === 0 && reading.length === 0 && (
+            <div className="empty">
+              <p className="muted small">읽는 중이나 완독을 기록하면 캘린더에 표시됩니다.</p>
+              <button className="btn" onClick={fillSample}>샘플로 미리보기</button>
+            </div>
+          )}
+        </section>
+      ) : (
       <section className="card tower-card">
         <div className="seg">
           {filters.map((f) => (
@@ -72,6 +91,7 @@ export default function MyReading() {
           </div>
         )}
       </section>
+      )}
 
       <section className="card">
         <h3>나의 색</h3>
@@ -125,7 +145,10 @@ export default function MyReading() {
                 <Link to={`/book/${b.id}`}>{b.title}</Link>
                 {b.review && <p className="muted small">{b.review}</p>}
               </div>
-              <span className="muted small">{formatDate(b.date)}</span>
+              <span className="muted small">
+                {b.startDate && b.startDate !== b.date.slice(0, 10) ? `${formatDate(b.startDate).slice(5)} ~ ` : ''}
+                {formatDate(b.date)}
+              </span>
               <button className="x" onClick={() => removeFinished(b.id)} aria-label="삭제">×</button>
             </li>
           ))}

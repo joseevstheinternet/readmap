@@ -1,0 +1,144 @@
+// 독서 캘린더: 완독한 날엔 표지, 읽은 기간엔 책 색 선
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { toDay, formatDate } from '../lib/utils.js'
+
+const WEEK = ['일', '월', '화', '수', '목', '금', '토']
+const MAX_LINES = 3 // 하루에 보여줄 기간 선 최대 개수
+
+// 'YYYY-MM-DD' 문자열은 사전순 비교가 곧 날짜 비교라 그대로 씀
+function buildMonth(year, month) {
+  const first = new Date(year, month, 1)
+  const days = new Date(year, month + 1, 0).getDate()
+  const cells = Array(first.getDay()).fill(null) // 1일 앞 빈칸
+  for (let d = 1; d <= days; d++) cells.push(toDay(new Date(year, month, d)))
+  while (cells.length % 7) cells.push(null)
+  return cells
+}
+
+export function ReadingCalendar({ finished, reading }) {
+  const today = toDay()
+  const [cursor, setCursor] = useState(() => {
+    const d = new Date()
+    return { year: d.getFullYear(), month: d.getMonth() }
+  })
+
+  // 기간: 완독 책은 시작일~완독일, 읽는 중인 책은 시작일~오늘
+  const spans = [
+    ...finished.map((b) => ({ ...b, from: b.startDate || toDay(b.date), to: toDay(b.date), done: true })),
+    ...reading.map((r) => ({ ...r, from: r.startDate || toDay(r.logs.at(-1).date), to: today, done: false })),
+  ]
+
+  const [selected, setSelected] = useState(null) // 그날 기록 목록을 펼칠 날짜
+  const cells = buildMonth(cursor.year, cursor.month)
+  const move = (step) => {
+    setSelected(null)
+    setCursor(({ year, month }) => {
+      const d = new Date(year, month + step, 1)
+      return { year: d.getFullYear(), month: d.getMonth() }
+    })
+  }
+
+  // 그날 기록: 그날 끝낸 책 먼저, 그다음 그날 읽고 있던 책
+  const onDay = (day) => {
+    const ends = spans.filter((s) => s.done && s.to === day)
+    const during = spans.filter((s) => !ends.includes(s) && s.from <= day && day <= s.to)
+    return [...ends, ...during]
+  }
+  const selectedItems = selected ? onDay(selected) : []
+
+  const monthPrefix = `${cursor.year}-${String(cursor.month + 1).padStart(2, '0')}`
+  const doneThisMonth = finished.filter((b) => toDay(b.date).startsWith(monthPrefix)).length
+
+  return (
+    <div className="cal">
+      <div className="cal-head">
+        <button className="cal-nav" onClick={() => move(-1)} aria-label="이전 달">‹</button>
+        <div className="cal-title">
+          <b>{cursor.year}년 {cursor.month + 1}월</b>
+          <span className="muted small">{doneThisMonth}권 완독</span>
+        </div>
+        <button className="cal-nav" onClick={() => move(1)} aria-label="다음 달">›</button>
+      </div>
+
+      <div className="cal-grid">
+        {WEEK.map((w, i) => (
+          <span key={w} className={`cal-week ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}`}>{w}</span>
+        ))}
+        {cells.map((day, i) => {
+          if (!day) return <span key={i} className="cal-cell empty" />
+          const ends = spans.filter((s) => s.done && s.to === day)
+          const lines = spans.filter((s) => s.from <= day && day <= s.to).slice(0, MAX_LINES)
+          const cover = ends[0]
+          const cellBody = (
+            <>
+              {cover ? (
+                cover.cover ? (
+                  <img className="cal-cover" src={cover.cover.replace(/^http:\/\//, 'https://')} alt={cover.title} referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="cal-cover" style={{ background: cover.coverColor }}><i>{cover.title}</i></span>
+                )
+              ) : null}
+              <span className="cal-date">{Number(day.slice(8))}</span>
+              {ends.length > 1 && <span className="cal-more">+{ends.length - 1}</span>}
+              {!cover && lines.length > 0 && (
+                <span className="cal-lines">
+                  {lines.map((s) => (
+                    <i
+                      key={s.id}
+                      className={`${s.from === day ? 'start' : ''} ${s.to === day ? 'end' : ''}`}
+                      style={{ background: s.coverColor }}
+                      title={s.title}
+                    />
+                  ))}
+                </span>
+              )}
+            </>
+          )
+          const items = onDay(day)
+          const cls = `cal-cell ${day === today ? 'today' : ''} ${cover ? 'has-cover' : ''} ${selected === day ? 'selected' : ''} ${ends.length > 1 ? 'multi' : ''}`
+          // 그날 기록이 완독 책 하나뿐이면 바로 책 상세로, 여러 개면 아래에 목록을 펼침
+          if (items.length === 1 && cover) {
+            return <Link key={day} to={`/book/${cover.id}`} className={cls} title={cover.title}>{cellBody}</Link>
+          }
+          if (items.length > 1 || lines.length > 0) {
+            return (
+              <button key={day} type="button" className={cls} onClick={() => setSelected((v) => (v === day ? null : day))} aria-pressed={selected === day}>
+                {cellBody}
+              </button>
+            )
+          }
+          return <span key={day} className={cls}>{cellBody}</span>
+        })}
+      </div>
+
+      {selected && selectedItems.length > 0 && (
+        <div className="cal-day">
+          <p className="cal-day-title">
+            {Number(selected.slice(5, 7))}월 {Number(selected.slice(8))}일
+            <button className="cal-day-close" onClick={() => setSelected(null)} aria-label="닫기">×</button>
+          </p>
+          <ul>
+            {selectedItems.map((s) => (
+              <li key={s.id}>
+                <Link to={`/book/${s.id}`}>
+                  {s.cover ? (
+                    <img className="cal-day-cover" src={s.cover.replace(/^http:\/\//, 'https://')} alt="" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="cal-day-cover" style={{ background: s.coverColor }} />
+                  )}
+                  <span className="cal-day-body">
+                    <b>{s.title}</b>
+                    <span className="muted small">
+                      {s.done && s.to === selected ? '이날 완독' : s.done ? '읽는 중이었음' : '읽는 중'} · {formatDate(s.from).slice(5)} ~ {s.done ? formatDate(s.to).slice(5) : ''}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}

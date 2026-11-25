@@ -1,18 +1,34 @@
 import { useState } from 'react'
-import { formatDate } from '../lib/utils.js'
+import { formatDate, toDay, dayToIso } from '../lib/utils.js'
 
-// 완독 기록 입력: 한줄평, 인상 깊은 문장 둘 다 선택
-export function ReviewForm({ initial, finished, onSave, onCancel }) {
+// 완독 기록 입력: 읽은 기간 + 한줄평·사이버 필사(선택)
+// defaultStart: 읽는 중 기록의 시작일 (없으면 오늘)
+export function ReviewForm({ initial, finished, defaultStart, onSave, onCancel }) {
+  const today = toDay()
   const [review, setReview] = useState(initial?.review || '')
   const [quote, setQuote] = useState(initial?.quote || '')
+  const [start, setStart] = useState(initial?.startDate || defaultStart || today)
+  const [end, setEnd] = useState(initial?.date ? toDay(initial.date) : today)
 
   function onSubmit(e) {
     e.preventDefault()
-    onSave({ review: review.trim(), quote: quote.trim() })
+    const [s, d] = start <= end ? [start, end] : [end, start] // 순서가 뒤집혔으면 바로잡음
+    onSave({ review: review.trim(), quote: quote.trim(), startDate: s, date: dayToIso(d) })
   }
 
   return (
     <form className="card review-form" onSubmit={onSubmit}>
+      <div className="date-range">
+        <label className="field">
+          <span className="field-label">시작일</span>
+          <input type="date" value={start} max={today} onChange={(e) => setStart(e.target.value)} required />
+        </label>
+        <span className="date-tilde">~</span>
+        <label className="field">
+          <span className="field-label">완독일</span>
+          <input type="date" value={end} max={today} onChange={(e) => setEnd(e.target.value)} required />
+        </label>
+      </div>
       <label className="field">
         <span className="field-label">
           한줄평 <span className="muted">(선택)</span>

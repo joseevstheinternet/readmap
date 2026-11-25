@@ -270,3 +270,51 @@ body, .tabbar, .card, .btn { transition: background-color 0.3s, color 0.3s, bord
 .trend-col span { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+
+/* 책탑 / 캘린더 전환 */
+.view-tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
+.view-tabs button { border: none; background: none; padding: 8px 0; font-size: 15px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.view-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* 독서 캘린더 */
+.cal { display: flex; flex-direction: column; gap: 10px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cal-title { display: flex; align-items: baseline; gap: 8px; font-size: 17px; }
+.cal-nav { border: none; background: none; font-size: 22px; line-height: 1; padding: 4px 10px; color: var(--muted); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-week { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 4px; }
+.cal-week.sun { color: #d9534f; }
+.cal-week.sat { color: #4a7bd0; }
+.cal-cell { position: relative; aspect-ratio: 3 / 4; border-radius: 6px; display: flex; flex-direction: column; align-items: center; padding-top: 4px; overflow: hidden; }
+.cal-cell.empty { visibility: hidden; }
+.cal-date { position: relative; z-index: 1; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cal-cell.today .cal-date { background: var(--ink); color: var(--paper); border-radius: 99px; padding: 0 6px; font-weight: 700; }
+.cal-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; display: flex; align-items: flex-end; padding: 4px; }
+.cal-cover i { font-style: normal; font-size: 9px; font-weight: 700; color: #fff; line-height: 1.2; word-break: keep-all; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.cal-cell.has-cover .cal-date { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); font-weight: 700; }
+.cal-cell.has-cover.today .cal-date { text-shadow: none; }
+.cal-more { position: absolute; right: 3px; bottom: 3px; z-index: 1; font-size: 10px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 99px; padding: 0 5px; }
+.cal-lines { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; flex-direction: column; gap: 2px; }
+.cal-lines i { display: block; height: 3px; margin: 0 -2px; }
+.cal-lines i.start { margin-left: 3px; border-radius: 3px 0 0 3px; }
+.cal-lines i.end { margin-right: 3px; border-radius: 0 3px 3px 0; }
+
+/* 읽은 기간 입력 */
+.date-range { display: flex; align-items: flex-end; gap: 8px; }
+.date-range .field { flex: 1; min-width: 0; }
+.date-tilde { padding-bottom: 10px; color: var(--muted); }
+.start-date { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+input[type='date'] { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 10px; font-size: 15px; min-width: 0; }
+
+button.cal-cell { border: none; background: none; font: inherit; color: inherit; cursor: pointer; }
+.cal-cell.selected { overflow: visible; outline: 2px solid var(--ink); outline-offset: 1px; }
+.cal-day { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.cal-day-title { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.cal-day-close { border: none; background: none; font-size: 18px; color: var(--muted); padding: 0 4px; }
+.cal-day ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cal-day a { display: flex; align-items: center; gap: 10px; }
+.cal-day-cover { width: 32px; height: 46px; border-radius: 3px 5px 5px 3px; object-fit: cover; flex-shrink: 0; }
+.cal-day-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-day-body b { font-size: 14px; }
+.cal-cell.multi .cal-cover { padding-bottom: 20px; }
+.cal-cell.multi .cal-cover i { display: block; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }

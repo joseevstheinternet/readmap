@@ -1,10 +1,11 @@
 // 나의 독서 상태. 일단 localStorage, 나중에 Firestore로
 import { createContext, useContext, useEffect, useState } from 'react'
-import { colorFromId } from '../lib/utils.js'
+import { colorFromId, toDay } from '../lib/utils.js'
 import { sampleFinished } from '../data/mock.js'
 
 const KEY = 'readmap:v1'
-// reading: 읽는 중인 책 { [id]: { 책 정보, logs: [{ page, date }] (최신순) } }
+// reading: 읽는 중인 책 { [id]: { 책 정보, startDate: 'YYYY-MM-DD', logs: [{ page, date }] (최신순) } }
+// finished: 다 읽은 책 [{ 책 정보, startDate: 'YYYY-MM-DD', date: 완독일 ISO, review, quote }]
 // mode: 화면 모드 'light' | 'dark' | 'auto'(기기 설정)
 const initial = { color: null, mode: 'auto', finished: [], reading: {}, libraries: [] }
 
@@ -33,7 +34,7 @@ export function ReadingProvider({ children }) {
     setColor: (color) => setState((s) => ({ ...s, color })),
     setMode: (mode) => setState((s) => ({ ...s, mode })),
 
-    // record: { review, quote } — 완독하면 읽는 중 목록에서 빠짐
+    // record: { review, quote, startDate, date } — 완독하면 읽는 중 목록에서 빠짐
     addFinished: (book, record = {}) =>
       setState((s) =>
         s.finished.some((f) => f.id === book.id)
@@ -45,8 +46,10 @@ export function ReadingProvider({ children }) {
                 ...s.finished,
                 {
                   id: book.id, title: book.title, author: book.author, genre: book.genre,
-                  pages: book.pages || 300,
+                  pages: book.pages || s.reading[book.id]?.pages || 300,
+                  cover: book.cover || null,
                   coverColor: book.coverColor || colorFromId(book.id),
+                  startDate: s.reading[book.id]?.startDate || toDay(),
                   date: new Date().toISOString(),
                   ...record,
                 },
@@ -65,11 +68,17 @@ export function ReadingProvider({ children }) {
           [book.id]: {
             id: book.id, title: book.title, author: book.author,
             pages: book.pages || s.reading[book.id]?.pages || null,
+            cover: book.cover || s.reading[book.id]?.cover || null,
             coverColor: book.coverColor || colorFromId(book.id),
+            startDate: s.reading[book.id]?.startDate || toDay(),
             logs: [{ page, date: new Date().toISOString() }, ...(s.reading[book.id]?.logs || [])],
           },
         },
       })),
+
+    // 읽는 중 시작일 직접 수정
+    setReadingStart: (id, startDate) =>
+      setState((s) => (s.reading[id] ? { ...s, reading: { ...s.reading, [id]: { ...s.reading[id], startDate } } } : s)),
 
     removeFinished: (id) => setState((s) => ({ ...s, finished: s.finished.filter((f) => f.id !== id) })),
 

@@ -28,6 +28,17 @@ export function recentRange(days) {
   return { startDt: ymd(new Date(Date.now() - days * day)), endDt: ymd(new Date(Date.now() - day)) }
 }
 
+// Date/ISO → 'YYYY-MM-DD' (기기 시간대 기준, 날짜 입력칸·캘린더용)
+export function toDay(value = new Date()) {
+  const d = new Date(value)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// 'YYYY-MM-DD' → 그날 정오 ISO (시간대 바뀌어도 날짜가 안 밀리게)
+export function dayToIso(day) {
+  return new Date(`${day}T12:00:00`).toISOString()
+}
+
 export function formatDate(iso) {
   const d = new Date(iso)
   const mm = String(d.getMonth() + 1).padStart(2, '0')

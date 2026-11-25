@@ -7,12 +7,12 @@ import { StarButton, OpenBadge } from '../components/Icons.jsx'
 import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
 import { BookStats } from '../components/BookStats.jsx'
 import { useNow } from '../lib/useNow.js'
-import { formatDate } from '../lib/utils.js'
+import { formatDate, toDay } from '../lib/utils.js'
 
 export default function BookDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { state, addFinished, updateFinished, logPage, toggleLibrary } = useReading()
+  const { state, addFinished, updateFinished, logPage, setReadingStart, toggleLibrary } = useReading()
   const [book, setBook] = useState(null)
   const [libs, setLibs] = useState(null)
   const [recs, setRecs] = useState(null)
@@ -88,11 +88,13 @@ export default function BookDetail() {
       {book.description && <p className="desc">{book.description}</p>}
 
       {editing ? (
-        <ReviewForm initial={mine} finished={!!mine} onSave={onSave} onCancel={() => setEditing(false)} />
+        <ReviewForm initial={mine} finished={!!mine} defaultStart={reading?.startDate} onSave={onSave} onCancel={() => setEditing(false)} />
       ) : mine ? (
         <div className="card my-record">
           <div className="my-record-head">
-            <span className="small">완독 ✓ · {formatDate(mine.date)}</span>
+            <span className="small">
+              완독 ✓ · {mine.startDate ? `${formatDate(mine.startDate)} ~ ` : ''}{formatDate(mine.date)}
+            </span>
             <button className="text-btn" onClick={() => setEditing(true)}>
               {mine.review || mine.quote ? '수정' : '한줄평 남기기'}
             </button>
@@ -109,6 +111,12 @@ export default function BookDetail() {
             <button className="btn primary" onClick={() => setEditing(true)}>완독</button>
           </div>
           {lastPage && <Progress page={lastPage} total={knownTotal} />}
+          {reading && (
+            <label className="start-date">
+              <span className="muted small">시작일</span>
+              <input type="date" value={reading.startDate || toDay(reading.logs.at(-1).date)} max={toDay()} onChange={(e) => e.target.value && setReadingStart(id, e.target.value)} />
+            </label>
+          )}
           {logOpen && (
             <form onSubmit={onLog} className="log-form">
               <div className="page-input">
