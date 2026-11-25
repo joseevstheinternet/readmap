@@ -17,6 +17,8 @@ function load() {
   }
 }
 
+export const isSample = (f) => f.sample || /^b\d{2}$/.test(f.id)
+
 const ReadingContext = createContext(null)
 
 export function ReadingProvider({ children }) {
@@ -89,7 +91,9 @@ export function ReadingProvider({ children }) {
           : { ...s, libraries: [...s.libraries, { code: lib.code, name: lib.name, address: lib.address }] }
       ),
 
-    fillSample: () => setState((s) => ({ ...s, finished: sampleFinished() })),
+    fillSample: (books) => setState((s) => ({ ...s, finished: sampleFinished(books) })),
+    // 샘플 기록만 지움 (예전 목업 샘플은 b01 같은 id로 구분)
+    clearSample: () => setState((s) => ({ ...s, finished: s.finished.filter((f) => !isSample(f)) })),
   }
 
   return <ReadingContext.Provider value={{ state, ...actions }}>{children}</ReadingContext.Provider>

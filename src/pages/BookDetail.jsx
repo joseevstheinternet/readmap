@@ -38,7 +38,13 @@ export default function BookDetail() {
     getBookStats(id).then(setStats).catch(() => setStats(null))
   }, [id])
 
-  if (error) return <p className="error">{error}</p>
+  if (error)
+    return (
+      <>
+        <button className="back" onClick={() => navigate(-1)}>← 뒤로</button>
+        <p className="error">{error}</p>
+      </>
+    )
   if (!book) return <p className="muted">불러오는 중…</p>
 
   const mine = state.finished.find((f) => f.id === id)

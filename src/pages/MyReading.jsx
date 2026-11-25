@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useReading } from '../store/reading.jsx'
+import { useReading, isSample } from '../store/reading.jsx'
+import { getPopularBooks, USE_MOCK } from '../api/library.js'
 import { BookTower } from '../components/BookTower.jsx'
 import { ReadingCalendar } from '../components/ReadingCalendar.jsx'
 import { Progress } from '../components/Review.jsx'
@@ -14,7 +15,10 @@ const filters = [
 ]
 
 export default function MyReading() {
-  const { state, setColor, setMode, fillSample, removeFinished, toggleLibrary } = useReading()
+  const { state, setColor, setMode, fillSample, clearSample, removeFinished, toggleLibrary } = useReading()
+  const hasSample = state.finished.some(isSample)
+  // 실제 모드에선 진짜 인기 대출 책으로 샘플을 만들어야 눌렀을 때 책 상세가 열림
+  const loadSample = () => (USE_MOCK ? fillSample() : getPopularBooks().then((books) => fillSample(books)).catch(() => {}))
   const theme = useTheme()
   const [filter, setFilter] = useState('all')
   const [view, setView] = useState('tower') // 'tower' | 'calendar'
@@ -57,7 +61,7 @@ export default function MyReading() {
           {state.finished.length === 0 && reading.length === 0 && (
             <div className="empty">
               <p className="muted small">읽는 중이나 완독을 기록하면 캘린더에 표시됩니다.</p>
-              <button className="btn" onClick={fillSample}>샘플로 미리보기</button>
+              <button className="btn" onClick={loadSample}>샘플로 미리보기</button>
             </div>
           )}
         </section>
@@ -86,7 +90,7 @@ export default function MyReading() {
             <p>아직 쌓인 책이 없습니다.</p>
             <p className="muted small">책 상세에서 ‘완독’을 누르면 책탑에 쌓입니다.</p>
             {state.finished.length === 0 && (
-              <button className="btn" onClick={fillSample}>샘플로 미리보기</button>
+              <button className="btn" onClick={loadSample}>샘플로 미리보기</button>
             )}
           </div>
         )}
@@ -135,7 +139,10 @@ export default function MyReading() {
       )}
 
       <section>
-        <h2>다 읽은 책</h2>
+        <div className="section-head">
+          <h2>다 읽은 책</h2>
+          {hasSample && <button className="text-btn" onClick={clearSample}>샘플 지우기</button>}
+        </div>
         {state.finished.length === 0 && <p className="muted small">완독한 책이 없습니다.</p>}
         <ul className="finished">
           {[...state.finished].reverse().map((b) => (

@@ -79,10 +79,12 @@ export function mockReviews(bookId) {
   }).sort((a, b) => b.date.localeCompare(a.date))
 }
 
-// 나의 독서 미리보기용 샘플
-export function sampleFinished() {
-  return mockBooks.slice(0, 9).map((b, i) => ({
-    id: b.id, title: b.title, author: b.author, genre: b.genre, pages: b.pages, coverColor: b.coverColor,
+// 나의 독서 미리보기용 샘플. books를 주면 그 책들로(실제 모드에선 진짜 인기 대출 책), 없으면 목업 책으로
+export function sampleFinished(books = mockBooks) {
+  return books.slice(0, 9).map((b, i) => ({
+    id: b.id, title: b.title, author: b.author, genre: b.genre, pages: b.pages || 200 + (hash(b.id) % 300),
+    cover: b.cover || null, coverColor: b.coverColor || PALETTE[hash(b.id) % PALETTE.length],
+    sample: true,
     // 최근 책일수록 촘촘하게: 캘린더 미리보기에 이번 달·지난달 기록이 보이게
     startDate: new Date(Date.now() - (i * 9 + 6 + (hash(b.id) % 5)) * 86400000).toISOString().slice(0, 10),
     date: new Date(Date.now() - i * 9 * 86400000).toISOString(),
