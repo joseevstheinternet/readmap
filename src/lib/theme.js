@@ -3,6 +3,7 @@
 // 진한 색을 골라도 배경·글자로 쓸 땐 밝게 보정해서 읽기 쉽게 함
 import { useEffect, useState } from 'react'
 import { useReading } from '../store/reading.jsx'
+import { findPalette } from './palettes.js'
 
 const INK = '#1d1b19'
 const DARK_BG = '#1f1f21'
@@ -40,12 +41,31 @@ export function lightTone(hex) {
   return tone
 }
 
-export function themeFromColor(color, dark) {
+const contrast = (a, b) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+  return (x + 0.05) / (y + 0.05)
+}
+
+// 포인트 색: 세트에서 고른 색이면 그 색의 글자색, 직접 입력한 색이면 먹색
+// 배경과 대비가 약하면 색감은 두고 먹색을 조금씩 섞어 진하게 (배경 대비 3.5 이상, 흰 글씨 대비 4.5 이상)
+// 포인트 위 글씨는 대비가 더 큰 쪽 (먹색 / 흰색)
+function pointFrom(color, paletteId, bg) {
+  const c = (color || '').toLowerCase()
+  const entry = findPalette(paletteId, color).colors.find((x) => x.bg.toLowerCase() === c)
+  if (!entry) return { point: INK, onPoint: '#ffffff' }
+  let point = entry.text
+  for (let t = 0.05; t <= 0.9 && contrast(point, bg) < 3.5; t += 0.05) point = mix(entry.text, INK, t)
+  const onPoint = contrast(point, '#ffffff') >= contrast(point, INK) ? '#ffffff' : INK
+  return { point, onPoint }
+}
+
+export function themeFromColor(color, dark, paletteId) {
   const tone = lightTone(/^#[0-9a-f]{6}$/i.test(color || '') ? color : DEFAULT_COLOR)
   if (dark) {
-    return { bg: DARK_BG, paper: mix(DARK_BG, tone, 0.06), ink: tone, muted: mix(tone, DARK_BG, 0.42), line: mix(tone, DARK_BG, 0.78) }
+    const paper = mix(DARK_BG, tone, 0.06)
+    return { bg: DARK_BG, paper, ink: tone, muted: mix(tone, DARK_BG, 0.42), line: mix(tone, DARK_BG, 0.78), point: tone, onPoint: paper }
   }
-  return { bg: tone, paper: mix(tone, '#ffffff', 0.55), ink: INK, muted: mix(INK, tone, 0.45), line: mix(INK, tone, 0.8) }
+  return { bg: tone, paper: mix(tone, '#ffffff', 0.55), ink: INK, muted: mix(INK, tone, 0.45), line: mix(INK, tone, 0.8), ...pointFrom(color, paletteId, tone) }
 }
 
 function useSystemDark() {
@@ -66,7 +86,7 @@ export function useTheme() {
   const { state } = useReading()
   const systemDark = useSystemDark()
   const dark = state.mode === 'dark' || (state.mode !== 'light' && systemDark)
-  return { dark, ...themeFromColor(state.color, dark) }
+  return { dark, ...themeFromColor(state.color, dark, state.palette) }
 }
 
 // 계산한 테마를 CSS 변수로 문서에 적용
@@ -74,9 +94,10 @@ export function useApplyTheme() {
   const theme = useTheme()
   useEffect(() => {
     const root = document.documentElement
-    for (const key of ['bg', 'paper', 'ink', 'muted', 'line']) root.style.setProperty(`--${key}`, theme[key])
+    for (const key of ['bg', 'paper', 'ink', 'muted', 'line', 'point']) root.style.setProperty(`--${key}`, theme[key])
+    root.style.setProperty('--on-point', theme.onPoint)
     root.dataset.mode = theme.dark ? 'dark' : 'light'
     root.style.colorScheme = theme.dark ? 'dark' : 'light'
-  }, [theme.bg, theme.paper, theme.ink, theme.muted, theme.line, theme.dark])
+  }, [theme.bg, theme.paper, theme.ink, theme.muted, theme.line, theme.point, theme.onPoint, theme.dark])
   return theme
 }
