@@ -116,14 +116,26 @@ function toBook(doc) {
   }
 }
 
+// 시리즈는 권마다 ISBN이 달라서 순위에 같은 책이 여러 번 나옴 (제목에서 권수를 떼면 똑같이 보임)
+// 제목·작가가 같으면 앞의 한 권만 남김
+function uniqueBooks(books) {
+  const seen = new Set()
+  return books.filter((b) => {
+    const key = `${b.title}|${b.author}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 export async function getPopularBooks() {
   if (USE_MOCK) {
     await wait()
     return [...mockBooks].sort((a, b) => b.loanCount - a.loanCount)
   }
   // 최근 7일 인기 대출
-  const r = await call('loanItemSrch', { ...recentRange(7), pageSize: 20 })
-  return (r.docs || []).map((d) => toBook(d.doc))
+  const r = await call('loanItemSrch', { ...recentRange(7), pageSize: 30 }) // 중복 빼고도 10권 넘게
+  return uniqueBooks((r.docs || []).map((d) => toBook(d.doc)))
 }
 
 export async function searchBooks(keyword) {
@@ -402,7 +414,7 @@ export async function getRegionGenres(code) {
     if (items.length > 0) sub = { genre: first[0], items }
   }
 
-  const result = { top, sub, books: docs.slice(0, 3).map(toBook) }
+  const result = { top, sub, books: uniqueBooks(docs.map(toBook)).slice(0, 3) }
   regionCache[code] = result
   return result
 }

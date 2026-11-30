@@ -63,7 +63,7 @@ export function ShelfItem({ book, rank }) {
   return (
     <Link to={`/book/${book.id}`} className="shelf-item">
       <BookCover book={book} />
-      {rank && <span className="rank">{rank}</span>}
+      {rank && <span className="rank"><span>{rank}</span></span>}
       <p className="shelf-title">{book.title}</p>
       <p className="muted small">{book.author}</p>
     </Link>

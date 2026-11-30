@@ -94,7 +94,10 @@ export default function Home() {
       </section>
 
       <section>
-        <h2>지역별 강세 장르</h2>
+        <div className="section-head">
+          <h2>지역별 강세 장르</h2>
+          {!USE_MOCK && <span className="muted small">최근 30일 · 상위 100권 기준</span>}
+        </div>
         <div className="region-wrap">
           <div className="tilemap">
             {regions.map((r) => (
@@ -136,8 +139,9 @@ export default function Home() {
                 <div className="region-books">
                   <p className="muted small">{region.name}에서 많이 빌린 책</p>
                   <ol>
-                    {genres.books.map((b) => (
+                    {genres.books.map((b, i) => (
                       <li key={b.id}>
+                        <span className="rank-num"><span>{i + 1}</span></span>
                         <Link to={`/book/${b.id}`}>
                           <span className="region-book-title">{b.title}</span>
                           <span className="muted small">{b.author}</span>
@@ -150,7 +154,6 @@ export default function Home() {
             </div>
           )}
         </div>
-        <p className="note">{USE_MOCK ? '예시 데이터' : '최근 30일 · 지역별 인기 대출 상위 100권 기준'}</p>
       </section>
     </>
   )
