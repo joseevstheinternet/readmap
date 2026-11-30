@@ -5,12 +5,16 @@ import { useEffect, useRef, useState } from 'react'
 export function Select({ value, options, onChange, label }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0) // 키보드로 고르는 위치
+  const [up, setUp] = useState(false) // 아래 공간이 부족하면 위로 펼침
   const box = useRef(null)
   const current = options.find((o) => o.value === value)
 
   // 열 때 지금 고른 항목에 맞춤
   useEffect(() => {
-    if (open) setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+    if (!open) return
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+    const r = box.current?.getBoundingClientRect()
+    if (r) setUp(window.innerHeight - r.bottom < 300 && r.top > window.innerHeight - r.bottom)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 바깥을 누르면 닫기
@@ -46,7 +50,7 @@ export function Select({ value, options, onChange, label }) {
         {current?.label ?? '선택'}
       </button>
       {open && (
-        <ul className="pop-list" role="listbox" aria-label={label}>
+        <ul className={`pop-list ${up ? 'up' : ''}`} role="listbox" aria-label={label}>
           {options.map((o, i) => (
             <li key={o.value} role="option" aria-selected={o.value === value}>
               <button type="button" className={`${i === active ? 'on' : ''} ${o.value === value ? 'picked' : ''}`} onClick={() => choose(o)} onMouseEnter={() => setActive(i)}>

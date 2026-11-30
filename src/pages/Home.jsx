@@ -68,7 +68,7 @@ export default function Home() {
       )}
 
       <form onSubmit={onSearch} className="searchbar">
-        <input name="q" placeholder="책 제목, 저자로 찾기" />
+        <input name="q" placeholder="책 제목, 저자로 검색" />
         <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
       </form>
 
@@ -83,7 +83,7 @@ export default function Home() {
 
       <section>
         <div className="section-head">
-          <h2>요즘 도서관에서 많이 빌린 책</h2>
+          <h2>요즈음 도서관에서 많이 빌린 책</h2>
           {!USE_MOCK && <span className="muted small">최근 7일</span>}
         </div>
         {error && <p className="error">{error}</p>}

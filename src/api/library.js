@@ -1,6 +1,7 @@
 // 데이터 접근은 전부 여기서. 목업/실제 API 분기도 여기서만 처리
 import { mockBooks, mockRegions, mockLibraries, mockReviews, mockUsage } from '../data/mock.js'
 import { hash, recentRange } from '../lib/utils.js'
+import { API_BASE } from './base.js'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
@@ -44,7 +45,7 @@ async function call(endpoint, params = {}) {
   if (inflight.has(key)) return inflight.get(key)
 
   const request = (async () => {
-    const res = await fetch(`/api/library/${endpoint}?${qs}`)
+    const res = await fetch(`${API_BASE}/api/library/${endpoint}?${qs}`)
     if (!res.ok) throw new Error(`정보나루 요청 실패 (${res.status})`)
     const data = await res.json()
     if (useCache && data.response && !data.response.error) writeCache(key, data.response)
@@ -278,7 +279,7 @@ export async function getPageCount(isbn) {
     /* 저장소 못 쓰면 그냥 요청 */
   }
 
-  const res = await fetch(`/api/seoji?isbn=${encodeURIComponent(isbn)}`)
+  const res = await fetch(`${API_BASE}/api/seoji?isbn=${encodeURIComponent(isbn)}`)
   if (!res.ok) return null
   const data = await res.json().catch(() => null)
   const pages = parsePages(data?.docs?.[0]?.PAGE)

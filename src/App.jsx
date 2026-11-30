@@ -76,7 +76,7 @@ function ColorOnboarding() {
     <div className="modal-bg">
       <div className="modal">
         <h2>나를 나타낼 색 선택</h2>
-        <p className="muted small">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다. 책장의 책은 고른 세트의 색으로 꽂힙니다.</p>
+        <p className="muted small modal-desc">이름 대신 색상으로 기록되고, 언제든지 바꿀 수 있습니다. 책장의 책은 고른 세트의 색으로 꽂힙니다.</p>
         <PalettePicker palette={picked.palette} color={picked.color} onPick={(color, palette) => setPicked({ palette, color })} />
         <p className="modal-label">자주 가는 지역</p>
         <RegionPicker value={region} onChange={setRegionDraft} />

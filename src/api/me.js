@@ -1,6 +1,7 @@
 // 서버(Cloudflare D1)에 나의 독서 기록 저장
 // 계정은 익명: 처음 켤 때 서버가 준 id + 토큰을 이 기기 localStorage에 보관
 const ACCOUNT_KEY = 'readmap:account'
+import { API_BASE } from './base.js'
 
 export class SyncOff extends Error {} // 서버가 없는 환경 (vite dev, 예시 데이터 모드) → 동기화 안 함
 
@@ -17,7 +18,7 @@ export function forgetAccount() {
 }
 
 async function request(path, { account, method = 'GET', body } = {}) {
-  const res = await fetch(`/api/me${path}`, {
+  const res = await fetch(`${API_BASE}/api/me${path}`, {
     method,
     headers: {
       ...(body ? { 'content-type': 'application/json' } : {}),

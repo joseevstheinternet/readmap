@@ -69,6 +69,7 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 
 /* 검색 버튼 돋보기: 누르면 흔들 */
 .search-btn { display: grid; place-items: center; padding: 8px 14px !important; }
+.btn.primary.search-btn { color: #fff; }
 .search-btn:active .line-icon { animation: icon-wiggle 0.35s ease; }
 @keyframes icon-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 60% { transform: rotate(10deg); } }
 
@@ -362,7 +363,7 @@ body, .tabbar, .card, .btn { transition: background-color 0.3s, color 0.3s, bord
 .trend-col.on > span { color: var(--ink); font-weight: 700; }
 .trend-col > span { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
-.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
 /* 책탑 / 캘린더 전환 */
 .view-tabs { position: relative; display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
@@ -442,12 +443,16 @@ input[type='date'] { border: 1px solid var(--line); background: var(--paper); bo
 .palette-chips { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.08); }
 .palette-chip { flex: 1; height: 34px; border: 0; padding: 0; font-size: 11px; font-weight: 500; letter-spacing: 0; position: relative; }
 .palette-chip.on { box-shadow: inset 0 0 0 2px var(--point), inset 0 0 0 4px #fff; }
+/* 양 끝 칸은 바깥 둥근 모서리에 맞춰 선택 테두리도 둥글게 */
+.palette-chip.on:first-child { border-radius: 7px 0 0 7px; }
+.palette-chip.on:last-child { border-radius: 0 7px 7px 0; }
 
 /* 지역 선택 */
 .region-picker { display: flex; align-items: center; gap: 8px; }
 .region-picker .select-box { flex: 1; min-width: 0; }
 .region-picker .select-btn { height: 40px; font-size: 14px; }
 .modal-label { font-size: 13px; font-weight: 600; margin-bottom: -6px; }
+.modal-desc { line-height: 1.65; }
 .lib-group { font-size: 12px; color: var(--muted); margin: 20px 0 0; padding-bottom: 10px; } /* 묶음 이름과 아래 선 사이 */
 .lib-group:first-of-type { margin-top: 4px; }
 /* 카드 맨 위 줄은 위 선 없이 (제목을 카드 밖으로 뺐음) */
@@ -562,6 +567,7 @@ input[type='date'] { border: 1px solid var(--line); background: var(--paper); bo
 .pop-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow-y: auto;
   background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15);
   animation: date-pop 0.16s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: top; }
+.pop-list.up { top: auto; bottom: calc(100% + 4px); transform-origin: bottom; }
 .pop-list button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
   border: none; background: none; color: var(--ink); padding: 8px 10px; border-radius: 8px; }
 .pop-list button.on { background: var(--bg); }
