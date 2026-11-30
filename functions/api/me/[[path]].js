@@ -1,0 +1,180 @@
+// 나의 독서 기록 API (Cloudflare D1)
+// POST   /api/me/register  익명 계정 만들기 → { id, token } (토큰은 이때 한 번만 내려줌)
+// GET    /api/me           내 기록 전체
+// POST   /api/me/sync      바뀐 것만 반영 { settings, finished: { upsert, remove }, reading: {...}, libraries: {...} }
+// DELETE /api/me           내 계정과 기록 전부 삭제
+// 인증: Authorization: Bearer <id>.<token>
+import { SCHEMA } from '../../_schema.js'
+import { json } from '../../_shared.js'
+
+let schemaReady = false // 같은 워커 안에서는 테이블 확인을 한 번만
+async function ensureSchema(db) {
+  if (schemaReady) return
+  await db.batch(SCHEMA.map((sql) => db.prepare(sql)))
+  schemaReady = true
+}
+
+const now = () => new Date().toISOString()
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+const randomHex = (bytes) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
+
+// 토큰 확인 → 사용자 id, 틀리면 null
+async function auth(request, db) {
+  const m = /^Bearer ([a-f0-9-]{36})\.([a-f0-9]{64})$/.exec(request.headers.get('authorization') || '')
+  if (!m) return null
+  const row = await db.prepare('SELECT token_hash FROM users WHERE id = ?').bind(m[1]).first()
+  if (!row || row.token_hash !== (await sha256(m[2]))) return null
+  return m[1]
+}
+
+// 글자 길이 제한 (이상한 값이 대량으로 들어오는 것 막기)
+const str = (v, max = 300) => (v == null ? null : String(v).slice(0, max))
+const int = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null)
+const list = (v, max = 5000) => (Array.isArray(v) ? v.slice(0, max) : [])
+
+async function loadAll(db, uid) {
+  const [user, finished, reading, logs, libraries] = await db.batch([
+    db.prepare('SELECT color, palette, mode, region_sido, region_dtl FROM users WHERE id = ?').bind(uid),
+    db.prepare('SELECT * FROM finished WHERE user_id = ? ORDER BY finish_date').bind(uid),
+    db.prepare('SELECT * FROM reading WHERE user_id = ?').bind(uid),
+    db.prepare('SELECT book_id, page, logged_at FROM reading_logs WHERE user_id = ? ORDER BY logged_at DESC').bind(uid),
+    db.prepare('SELECT * FROM libraries WHERE user_id = ? ORDER BY position').bind(uid),
+  ])
+  const u = user.results[0] || {}
+  const logsByBook = {}
+  for (const l of logs.results) (logsByBook[l.book_id] ||= []).push({ page: l.page, date: l.logged_at })
+  return {
+    settings: {
+      color: u.color || null,
+      palette: u.palette || null,
+      mode: u.mode || 'auto',
+      region: u.region_sido ? { sido: u.region_sido, dtl: u.region_dtl || '' } : null,
+    },
+    finished: finished.results.map((f) => ({
+      id: f.book_id, title: f.title, author: f.author, genre: f.genre, pages: f.pages,
+      cover: f.cover, coverColor: f.cover_color, startDate: f.start_date, date: f.finish_date,
+      review: f.review || '', quote: f.quote || '',
+    })),
+    reading: Object.fromEntries(
+      reading.results.map((r) => [
+        r.book_id,
+        {
+          id: r.book_id, title: r.title, author: r.author, pages: r.pages,
+          cover: r.cover, coverColor: r.cover_color, startDate: r.start_date,
+          logs: logsByBook[r.book_id] || [],
+        },
+      ])
+    ),
+    libraries: libraries.results.map((l) => ({ code: l.lib_code, name: l.name, address: l.address, hours: l.hours || '', closed: l.closed || '' })),
+  }
+}
+
+// 바뀐 것만 한 번에(batch = 트랜잭션처럼 전부 성공하거나 전부 실패) 반영
+function syncStatements(db, uid, body) {
+  const st = []
+  const s = body.settings
+  if (s) {
+    st.push(
+      db
+        .prepare('UPDATE users SET color = ?, palette = ?, mode = ?, region_sido = ?, region_dtl = ?, updated_at = ? WHERE id = ?')
+        .bind(str(s.color, 20), str(s.palette, 40), str(s.mode, 10), str(s.region?.sido, 4), str(s.region?.dtl, 8), now(), uid)
+    )
+  }
+
+  for (const f of list(body.finished?.upsert)) {
+    st.push(
+      db
+        .prepare(
+          `INSERT OR REPLACE INTO finished (user_id, book_id, title, author, genre, pages, cover, cover_color, start_date, finish_date, review, quote)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(uid, str(f.id, 20), str(f.title), str(f.author), str(f.genre, 50), int(f.pages), str(f.cover, 500), str(f.coverColor, 20),
+          str(f.startDate, 10), str(f.date, 30), str(f.review, 200), str(f.quote, 2000))
+    )
+  }
+  for (const id of list(body.finished?.remove)) {
+    st.push(db.prepare('DELETE FROM finished WHERE user_id = ? AND book_id = ?').bind(uid, str(id, 20)))
+  }
+
+  for (const r of list(body.reading?.upsert)) {
+    const id = str(r.id, 20)
+    st.push(
+      db
+        .prepare(
+          `INSERT OR REPLACE INTO reading (user_id, book_id, title, author, pages, cover, cover_color, start_date)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(uid, id, str(r.title), str(r.author), int(r.pages), str(r.cover, 500), str(r.coverColor, 20), str(r.startDate, 10))
+    )
+    // 쪽수 기록은 통째로 바꿈 (책 한 권 기록이라 많지 않음)
+    st.push(db.prepare('DELETE FROM reading_logs WHERE user_id = ? AND book_id = ?').bind(uid, id))
+    for (const l of list(r.logs, 1000)) {
+      st.push(db.prepare('INSERT INTO reading_logs (user_id, book_id, page, logged_at) VALUES (?, ?, ?, ?)').bind(uid, id, int(l.page) ?? 0, str(l.date, 30) || now()))
+    }
+  }
+  for (const id of list(body.reading?.remove)) {
+    st.push(db.prepare('DELETE FROM reading WHERE user_id = ? AND book_id = ?').bind(uid, str(id, 20)))
+    st.push(db.prepare('DELETE FROM reading_logs WHERE user_id = ? AND book_id = ?').bind(uid, str(id, 20)))
+  }
+
+  for (const l of list(body.libraries?.upsert, 200)) {
+    st.push(
+      db
+        .prepare('INSERT OR REPLACE INTO libraries (user_id, lib_code, name, address, hours, closed, position) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(uid, str(l.code, 20), str(l.name, 100), str(l.address, 200), str(l.hours, 200), str(l.closed, 200), int(l.position) ?? 0)
+    )
+  }
+  for (const code of list(body.libraries?.remove, 200)) {
+    st.push(db.prepare('DELETE FROM libraries WHERE user_id = ? AND lib_code = ?').bind(uid, str(code, 20)))
+  }
+  return st
+}
+
+export async function onRequest({ request, env, params }) {
+  const db = env.DB
+  if (!db) return json({ error: 'no_database' }, 503) // D1이 연결 안 된 환경 (vite dev 등)
+  await ensureSchema(db)
+
+  const path = (params.path || []).join('/')
+  const method = request.method
+
+  if (method === 'POST' && path === 'register') {
+    const id = crypto.randomUUID()
+    const token = randomHex(32)
+    const t = now()
+    await db.prepare('INSERT INTO users (id, token_hash, created_at, updated_at) VALUES (?, ?, ?, ?)').bind(id, await sha256(token), t, t).run()
+    return json({ id, token }, 201)
+  }
+
+  const uid = await auth(request, db)
+  if (!uid) return json({ error: 'unauthorized' }, 401)
+
+  if (method === 'GET' && path === '') return json(await loadAll(db, uid))
+
+  if (method === 'POST' && path === 'sync') {
+    let body
+    try {
+      body = await request.json()
+    } catch {
+      return json({ error: 'bad_json' }, 400)
+    }
+    const st = syncStatements(db, uid, body)
+    if (st.length) await db.batch(st)
+    return json({ ok: true, applied: st.length })
+  }
+
+  if (method === 'DELETE' && path === '') {
+    await db.batch(
+      ['finished', 'reading', 'reading_logs', 'libraries'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid))
+        .concat(db.prepare('DELETE FROM users WHERE id = ?').bind(uid))
+    )
+    return json({ ok: true })
+  }
+
+  return json({ error: 'not_found' }, 404)
+}

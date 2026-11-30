@@ -22,7 +22,7 @@ export default function Home() {
 
   useEffect(() => {
     setGenres(null)
-    getRegionGenres(selected).then(setGenres).catch(() => setGenres([]))
+    getRegionGenres(selected).then(setGenres).catch(() => setGenres({ top: [], sub: null, books: [] })) // 실패해도 화면이 깨지지 않게 빈 모양으로
   }, [selected])
 
   // 개인화: 마지막으로 다 읽은 책을 빌린 사람들이 함께 빌린 책

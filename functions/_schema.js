@@ -1,0 +1,50 @@
+// D1 테이블 구조. 처음 요청이 올 때 없으면 만듦 (CREATE TABLE IF NOT EXISTS라 여러 번 돌아도 괜찮음)
+// 계정은 익명: 앱이 처음 켜질 때 받은 id + 비밀 토큰으로 구분, 서버엔 토큰의 해시만 저장
+export const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL,
+    color TEXT,
+    palette TEXT,
+    mode TEXT,
+    region_sido TEXT,
+    region_dtl TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  // 다 읽은 책
+  `CREATE TABLE IF NOT EXISTS finished (
+    user_id TEXT NOT NULL,
+    book_id TEXT NOT NULL,
+    title TEXT, author TEXT, genre TEXT, pages INTEGER,
+    cover TEXT, cover_color TEXT,
+    start_date TEXT,
+    finish_date TEXT,
+    review TEXT, quote TEXT,
+    PRIMARY KEY (user_id, book_id)
+  )`,
+  // 읽는 중인 책 + 쪽수 기록
+  `CREATE TABLE IF NOT EXISTS reading (
+    user_id TEXT NOT NULL,
+    book_id TEXT NOT NULL,
+    title TEXT, author TEXT, pages INTEGER,
+    cover TEXT, cover_color TEXT,
+    start_date TEXT,
+    PRIMARY KEY (user_id, book_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS reading_logs (
+    user_id TEXT NOT NULL,
+    book_id TEXT NOT NULL,
+    page INTEGER NOT NULL,
+    logged_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS reading_logs_book ON reading_logs (user_id, book_id)`,
+  // 자주 가는 도서관
+  `CREATE TABLE IF NOT EXISTS libraries (
+    user_id TEXT NOT NULL,
+    lib_code TEXT NOT NULL,
+    name TEXT, address TEXT, hours TEXT, closed TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, lib_code)
+  )`,
+]

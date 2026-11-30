@@ -1,8 +1,8 @@
 # READMAP
 
-정보나루 도서관 대출 데이터 기반 책 발견 웹앱. 읽은 책은 책탑으로 쌓아서 기록.
+정보나루 도서관 대출 데이터 기반 책 발견 웹앱. 읽은 책은 책장에 꽂아서 기록.
 
-React + Vite / React Router / (예정) Firebase / Cloudflare Pages
+React + Vite / React Router / Cloudflare Pages + D1
 
 ## 실행
 
@@ -26,8 +26,19 @@ npm run dev
 - Build command `npm run build`, output `dist`
 - 환경변수: `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `NL_CERT_KEY`
 - `functions/api/library/[endpoint].js` 정보나루 프록시, `functions/api/seoji.js` 국립중앙도서관 쪽수
-- `functions/api/cover.js` 표지 이미지 대리 요청 (CORS 허용, 책탑 대표 색 추출용)
+- `functions/api/cover.js` 표지 이미지 대리 요청 (CORS 허용, 책 대표 색 추출용)
+- `functions/api/me/[[path]].js` 나의 독서 기록 저장 (D1)
 - 응답은 Cloudflare 캐시에 저장 (대출 가능 여부 제외)
+
+## 기록 저장 (Cloudflare D1)
+
+- 계정은 익명: 처음 켤 때 서버가 id + 토큰 발급, 기기 localStorage에 보관. 서버엔 토큰 해시만 저장
+- 기록은 기기에 먼저 저장하고, 바뀐 것만 0.8초 모아서 `POST /api/me/sync`로 올림. 실패하면 15초 뒤 다시
+- 켤 때 서버 기록을 받아옴. 못 올린 변경이 남아 있으면 기기 기록이 우선
+- 테이블은 `functions/_schema.js` (users, finished, reading, reading_logs, libraries). 첫 요청 때 없으면 만듦
+- Pages 설정 > 바인딩에 D1 데이터베이스를 변수 이름 `DB`로 연결
+- 예시 기록(샘플)은 올리지 않음
+- `npm run dev`(Vite)에는 함수 서버가 없어서 동기화 꺼짐. 로컬에서 확인하려면 `npx wrangler pages dev dist --d1 DB`
 
 ## 구조
 
@@ -36,19 +47,23 @@ src/
   App.jsx              라우터, 하단 탭, 첫 방문 색 선택
   api/library.js       데이터 접근 레이어 (목업 / 실제 API 분기)
   data/mock.js         목업 데이터
-  store/reading.jsx    나의 독서 상태 (localStorage)
+  api/me.js            기록 서버 저장 (계정, 바뀐 것 찾기)
+  store/reading.jsx    나의 독서 상태 (localStorage + 서버 동기화)
   components/
     Book.jsx           표지, 선반 아이템, 리스트 행
-    BookTower.jsx      책탑 SVG
+    BookShelf.jsx      책장, 이미지 저장용 바코드
+    Receipt.jsx        완독 영수증
   pages/
     Home.jsx           인기 대출, 개인화 추천, 지역별 강세 장르
     Search.jsx         책 검색, 도서관 검색
     BookDetail.jsx     책 상세, 읽는 방법, 페이지 로그
-    MyReading.jsx      책탑, 나의 색, 완독 목록, 자주 가는 도서관
+    MyReading.jsx      책장/캘린더, 나의 색, 완독 목록, 자주 가는 도서관
 ```
 
 ## TODO
 
-- [ ] Firebase Auth/Firestore 연결 (현재 기록은 브라우저에만 저장, 타 사용자 페이지 로그는 목업)
+- [x] 기록 서버 저장 (D1, 익명 계정)
+- [ ] 다른 기기로 기록 옮기기 (연결 코드)
+- [ ] 타 사용자 기록은 아직 목업
 - [ ] 지역별 강세 장르 실데이터
 - [ ] 정보나루 응답 필드 매핑(`toBook`) 실제 응답으로 검증
