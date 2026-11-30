@@ -1,10 +1,11 @@
 // 독서 캘린더: 완독한 날엔 표지, 읽은 기간엔 책 색 선, 반납 예정일엔 '반납' 표시
+// 책 색은 책장과 같은 팔레트 세트 색 (colorOf → { bg, text })
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toDay, formatDate, dueLabel } from '../lib/utils.js'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
-const MAX_LINES = 3 // 하루에 보여줄 기간 선 최대 개수
+const MAX_LINES = 3 // 기간 선 줄 수 (넘치는 책은 선 없이 목록에서만)
 
 // 'YYYY-MM-DD' 문자열은 사전순 비교가 곧 날짜 비교라 그대로 씀
 function buildMonth(year, month) {
@@ -16,7 +17,9 @@ function buildMonth(year, month) {
   return cells
 }
 
-export function ReadingCalendar({ finished, reading, loans = [] }) {
+const FALLBACK = (b) => ({ bg: b.coverColor || '#888', text: '#fff' })
+
+export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLBACK }) {
   const today = toDay()
   const [cursor, setCursor] = useState(() => {
     const d = new Date()
@@ -28,6 +31,18 @@ export function ReadingCalendar({ finished, reading, loans = [] }) {
     ...finished.map((b) => ({ ...b, from: b.startDate || toDay(b.date), to: toDay(b.date), done: true })),
     ...reading.map((r) => ({ ...r, from: r.startDate || toDay(r.logs?.at(-1)?.date), to: today, done: false })),
   ]
+
+  // 기간 선 자리: 하루짜리는 선 없이, 여러 날짜는 책마다 줄(lane)을 하나 정해 두고 끝날 때까지 같은 줄에
+  // (날마다 순서를 새로 정하면 선이 위아래로 튀어서 이어져 보이지 않음)
+  const lanes = {}
+  const laneEnd = [] // 줄마다 마지막으로 차지한 날
+  for (const s of spans.filter((x) => x.from < x.to).sort((a, b) => a.from.localeCompare(b.from) || b.to.localeCompare(a.to))) {
+    const lane = laneEnd.findIndex((end) => end < s.from)
+    const at = lane === -1 ? laneEnd.length : lane
+    if (at >= MAX_LINES) continue
+    laneEnd[at] = s.to
+    lanes[s.id] = at
+  }
 
   const [selected, setSelected] = useState(null) // 그날 기록 목록을 펼칠 날짜
   const cells = buildMonth(cursor.year, cursor.month)
@@ -52,6 +67,7 @@ export function ReadingCalendar({ finished, reading, loans = [] }) {
 
   const monthPrefix = `${cursor.year}-${String(cursor.month + 1).padStart(2, '0')}`
   const doneThisMonth = finished.filter((b) => toDay(b.date).startsWith(monthPrefix)).length
+  const isThisMonth = today.startsWith(monthPrefix)
 
   return (
     <div className="cal">
@@ -59,7 +75,7 @@ export function ReadingCalendar({ finished, reading, loans = [] }) {
         <button className="cal-nav" onClick={() => move(-1)} aria-label="이전 달">‹</button>
         <div className="cal-title">
           <b>{cursor.year}년 {cursor.month + 1}월</b>
-          <span className="muted small">{doneThisMonth}권 완독</span>
+          <span className="muted small">{isThisMonth ? `이번 달 ${doneThisMonth}권` : `${doneThisMonth}권 완독`}</span>
         </div>
         <button className="cal-nav" onClick={() => move(1)} aria-label="다음 달">›</button>
       </div>
@@ -71,27 +87,31 @@ export function ReadingCalendar({ finished, reading, loans = [] }) {
         {cells.map((day, i) => {
           if (!day) return <span key={i} className="cal-cell empty" />
           const ends = spans.filter((s) => s.done && s.to === day)
-          const lines = spans.filter((s) => s.from <= day && day <= s.to).slice(0, MAX_LINES)
+          const lines = spans.filter((s) => s.id in lanes && s.from <= day && day <= s.to)
           const cover = ends[0]
+          const dues = dueOn(day)
           const cellBody = (
             <>
-              {cover ? (
-                cover.cover ? (
+              {cover &&
+                (cover.cover ? (
                   <img className="cal-cover" src={cover.cover.replace(/^http:\/\//, 'https://')} alt={cover.title} referrerPolicy="no-referrer" />
                 ) : (
-                  <span className="cal-cover" style={{ background: cover.coverColor }}><i>{cover.title}</i></span>
-                )
-              ) : null}
+                  // 표지 없는 책: 책장 책등처럼 세트 색 + 글자색
+                  <span className="cal-cover" style={{ background: colorOf(cover).bg }}>
+                    <i style={{ color: colorOf(cover).text }}>{cover.title}</i>
+                  </span>
+                ))}
               <span className="cal-date">{Number(day.slice(8))}</span>
-              {dueOn(day).length > 0 && <span className="cal-due">반납</span>}
+              {dues.length > 0 && <span className="cal-due">반납</span>}
               {ends.length > 1 && <span className="cal-more">+{ends.length - 1}</span>}
-              {!cover && lines.length > 0 && (
+              {/* 기간 선: 칸 맨 아래 선 전용 줄에 (표지는 그 위까지만이라 안 가림) */}
+              {lines.length > 0 && (
                 <span className="cal-lines">
                   {lines.map((s) => (
                     <i
                       key={s.id}
                       className={`${s.from === day ? 'start' : ''} ${s.to === day ? 'end' : ''}`}
-                      style={{ background: s.coverColor }}
+                      style={{ background: colorOf(s).bg, bottom: lanes[s.id] * 5 }}
                       title={s.title}
                     />
                   ))}
@@ -105,11 +125,14 @@ export function ReadingCalendar({ finished, reading, loans = [] }) {
           if (items.length === 1 && cover) {
             return <Link key={day} to={`/book/${cover.id}`} className={cls} title={cover.title}>{cellBody}</Link>
           }
-          if (items.length > 1 || lines.length > 0 || dueOn(day).length > 0) {
+          if (items.length > 0) {
+            // <button>은 브라우저마다 안쪽 여백·크기 계산이 달라서 표지가 덜 차는 문제가 있어 div로
+            const toggle = () => setSelected((v) => (v === day ? null : day))
             return (
-              <button key={day} type="button" className={cls} onClick={() => setSelected((v) => (v === day ? null : day))} aria-pressed={selected === day}>
+              <div key={day} role="button" tabIndex={0} className={`${cls} clickable`} onClick={toggle}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())} aria-pressed={selected === day}>
                 {cellBody}
-              </button>
+              </div>
             )
           }
           return <span key={day} className={cls}>{cellBody}</span>
@@ -144,7 +167,7 @@ export function ReadingCalendar({ finished, reading, loans = [] }) {
                   {s.cover ? (
                     <img className="cal-day-cover" src={s.cover.replace(/^http:\/\//, 'https://')} alt="" referrerPolicy="no-referrer" />
                   ) : (
-                    <span className="cal-day-cover" style={{ background: s.coverColor }} />
+                    <span className="cal-day-cover" style={{ background: colorOf(s).bg }} />
                   )}
                   <span className="cal-day-body">
                     <b>{s.title}</b>

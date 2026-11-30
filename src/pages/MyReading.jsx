@@ -43,7 +43,8 @@ export default function MyReading() {
   // 목록 색 막대도 책장과 같은 세트 색으로
   const palette = findPalette(state.palette, state.color)
   const coverColors = useCoverColors([...state.finished, ...reading])
-  const spineColor = (b) => bookColor(b.id, coverColors[b.id], palette, state.color, hash).bg
+  const colorOf = (b) => bookColor(b.id, coverColors[b.id], palette, state.color, hash) // { bg, text }
+  const spineColor = (b) => colorOf(b).bg
 
   const now = new Date()
   const books = state.finished.filter((b) => {
@@ -81,7 +82,7 @@ export default function MyReading() {
 
       {view === 'calendar' ? (
         <section className={`card ${pane}`} key="calendar">
-          <ReadingCalendar finished={state.finished} reading={reading} loans={loans} />
+          <ReadingCalendar finished={state.finished} reading={reading} loans={loans} colorOf={colorOf} />
           {state.finished.length === 0 && reading.length === 0 && (
             <div className="empty">
               <p className="muted small">읽는 중이나 완독을 기록하면 캘린더에 표시됩니다.</p>
