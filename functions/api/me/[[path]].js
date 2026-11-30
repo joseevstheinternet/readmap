@@ -1,7 +1,7 @@
 // 나의 독서 기록 API (Cloudflare D1)
 // POST   /api/me/register  익명 계정 만들기 → { id, token } (토큰은 이때 한 번만 내려줌)
 // GET    /api/me           내 기록 전체
-// POST   /api/me/sync      바뀐 것만 반영 { settings, finished: { upsert, remove }, reading: {...}, libraries: {...} }
+// POST   /api/me/sync      바뀐 것만 반영 { settings, finished: { upsert, remove }, reading: {...}, libraries: {...}, loans: {...} }
 // DELETE /api/me           내 계정과 기록 전부 삭제
 // POST   /api/me/link      다른 기기 연결 코드 만들기 → { code, expiresAt } (10분, 한 번만)
 // POST   /api/me/link/claim  { code } 코드 입력한 기기에 같은 계정의 새 토큰 발급 → { id, token } (인증 불필요)
@@ -48,12 +48,13 @@ const int = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null)
 const list = (v, max = 5000) => (Array.isArray(v) ? v.slice(0, max) : [])
 
 async function loadAll(db, uid) {
-  const [user, finished, reading, logs, libraries] = await db.batch([
+  const [user, finished, reading, logs, libraries, loans] = await db.batch([
     db.prepare('SELECT color, palette, mode, region_sido, region_dtl FROM users WHERE id = ?').bind(uid),
     db.prepare('SELECT * FROM finished WHERE user_id = ? ORDER BY finish_date').bind(uid),
     db.prepare('SELECT * FROM reading WHERE user_id = ?').bind(uid),
     db.prepare('SELECT book_id, page, logged_at FROM reading_logs WHERE user_id = ? ORDER BY logged_at DESC').bind(uid),
     db.prepare('SELECT * FROM libraries WHERE user_id = ? ORDER BY position').bind(uid),
+    db.prepare('SELECT * FROM loans WHERE user_id = ? ORDER BY loan_date').bind(uid),
   ])
   const u = user.results[0] || {}
   const logsByBook = {}
@@ -81,6 +82,11 @@ async function loadAll(db, uid) {
       ])
     ),
     libraries: libraries.results.map((l) => ({ code: l.lib_code, name: l.name, address: l.address, hours: l.hours || '', closed: l.closed || '' })),
+    loans: loans.results.map((l) => ({
+      id: l.loan_id, bookId: l.book_id, title: l.title, author: l.author || '', cover: l.cover,
+      libCode: l.lib_code || '', libName: l.lib_name, loanDate: l.loan_date, dueDate: l.due_date,
+      returnedDate: l.returned_date, extended: !!l.extended,
+    })),
   }
 }
 
@@ -141,6 +147,25 @@ function syncStatements(db, uid, body) {
   }
   for (const code of list(body.libraries?.remove, 200)) {
     st.push(db.prepare('DELETE FROM libraries WHERE user_id = ? AND lib_code = ?').bind(uid, str(code, 20)))
+  }
+
+  const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null)
+  for (const l of list(body.loans?.upsert, 2000)) {
+    const loanDate = day(l.loanDate)
+    const dueDate = day(l.dueDate)
+    if (!loanDate || !dueDate) continue // 날짜가 이상하면 건너뜀
+    st.push(
+      db
+        .prepare(
+          `INSERT OR REPLACE INTO loans (user_id, loan_id, book_id, title, author, cover, lib_code, lib_name, loan_date, due_date, returned_date, extended)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(uid, str(l.id, 40), str(l.bookId, 20), str(l.title), str(l.author), str(l.cover, 500), str(l.libCode, 20), str(l.libName, 100),
+          loanDate, dueDate, day(l.returnedDate), l.extended ? 1 : 0)
+    )
+  }
+  for (const id of list(body.loans?.remove, 2000)) {
+    st.push(db.prepare('DELETE FROM loans WHERE user_id = ? AND loan_id = ?').bind(uid, str(id, 40)))
   }
   return st
 }
@@ -209,7 +234,7 @@ export async function onRequest({ request, env, params }) {
 
   if (method === 'DELETE' && path === '') {
     await db.batch(
-      ['finished', 'reading', 'reading_logs', 'libraries', 'devices', 'link_codes']
+      ['finished', 'reading', 'reading_logs', 'libraries', 'loans', 'devices', 'link_codes']
         .map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid))
         .concat(db.prepare('DELETE FROM users WHERE id = ?').bind(uid))
     )

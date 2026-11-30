@@ -1,6 +1,8 @@
 node_modules
 dist
 .env
+.dev.vars
+.wrangler
 .netlify
 
 # 정보나루 API 매뉴얼 (참고용, 저장소에 안 올림)

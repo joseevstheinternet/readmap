@@ -1,6 +1,6 @@
 // 나의 독서 상태. 이 기기(localStorage)에 먼저 저장하고, 바뀐 것만 서버(D1)에도 올림
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { colorFromId, toDay } from '../lib/utils.js'
+import { addDays, colorFromId, toDay } from '../lib/utils.js'
 import { sampleFinished } from '../data/mock.js'
 import { USE_MOCK } from '../api/library.js'
 import {
@@ -12,7 +12,9 @@ const PENDING_KEY = 'readmap:sync-pending' // 서버에 아직 못 올린 변경
 // reading: 읽는 중인 책 { [id]: { 책 정보, startDate: 'YYYY-MM-DD', logs: [{ page, date }] (최신순) } }
 // finished: 다 읽은 책 [{ 책 정보, startDate: 'YYYY-MM-DD', date: 완독일 ISO, review, quote }]
 // mode: 화면 모드 'light' | 'dark' | 'auto'(기기 설정)
-const initial = { color: null, palette: null, region: null, mode: 'auto', finished: [], reading: {}, libraries: [] }
+// loans: 도서관 대출 [{ id, bookId, title, author, cover, libCode, libName, loanDate, dueDate, returnedDate, extended }]
+//        날짜는 모두 'YYYY-MM-DD'. 반납 전이면 returnedDate가 null. 한 책을 여러 번 빌릴 수 있어서 대출 건마다 id
+const initial = { color: null, palette: null, region: null, mode: 'auto', finished: [], reading: {}, libraries: [], loans: [] }
 
 function load() {
   try {
@@ -101,6 +103,34 @@ export function ReadingProvider({ children }) {
           : { ...s, libraries: [...s.libraries, { code: lib.code, name: lib.name, address: lib.address, hours: lib.hours || '', closed: lib.closed || '' }] }
       ),
 
+    // 대출 기록. 아직 안 읽은 책이면 읽는 중에도 넣음 (빌렸으면 읽을 테니까, 시작일 = 대출일)
+    addLoan: (book, { libCode, libName, loanDate, dueDate }) =>
+      setState((s) => {
+        const loan = {
+          id: crypto.randomUUID(),
+          bookId: book.id, title: book.title, author: book.author || '', cover: book.cover || null,
+          libCode: libCode || '', libName, loanDate, dueDate, returnedDate: null, extended: false,
+        }
+        const reading =
+          s.reading[book.id] || s.finished.some((f) => f.id === book.id)
+            ? s.reading
+            : {
+                ...s.reading,
+                [book.id]: {
+                  id: book.id, title: book.title, author: book.author, pages: book.pages || null,
+                  cover: book.cover || null, coverColor: book.coverColor || colorFromId(book.id),
+                  startDate: loanDate, logs: [],
+                },
+              }
+        return { ...s, reading, loans: [...s.loans, loan] }
+      }),
+    returnLoan: (id, day = toDay()) => setState((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, returnedDate: day } : l)) })),
+    // 연장: 반납 예정일 +7일 (기본)
+    extendLoan: (id, days = 7) =>
+      setState((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, dueDate: addDays(l.dueDate, days), extended: true } : l)) })),
+    updateLoan: (id, patch) => setState((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
+    removeLoan: (id) => setState((s) => ({ ...s, loans: s.loans.filter((l) => l.id !== id) })),
+
     fillSample: (books) => setState((s) => ({ ...s, finished: sampleFinished(books) })),
     // 샘플 기록만 지움 (예전 목업 샘플은 b01 같은 id로 구분)
     clearSample: () => setState((s) => ({ ...s, finished: s.finished.filter((f) => !isSample(f)) })),
@@ -142,6 +172,7 @@ function withServer(s, server) {
     finished: [...server.finished, ...s.finished.filter(isSample)],
     reading: server.reading,
     libraries: server.libraries,
+    loans: server.loans || [],
   }
 }
 
@@ -155,6 +186,7 @@ function mergeInto(s, server) {
     finished: [...server.finished, ...s.finished.filter((f) => !has.has(f.id))].sort((a, b) => String(a.date).localeCompare(String(b.date))),
     reading: { ...Object.fromEntries(Object.entries(s.reading).filter(([id]) => !has.has(id))), ...server.reading },
     libraries: [...server.libraries, ...s.libraries.filter((l) => !libCodes.has(l.code))],
+    loans: [...(server.loans || []), ...s.loans.filter((l) => !(server.loans || []).some((x) => x.id === l.id))],
   }
 }
 

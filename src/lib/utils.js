@@ -39,6 +39,24 @@ export function dayToIso(day) {
   return new Date(`${day}T12:00:00`).toISOString()
 }
 
+// 'YYYY-MM-DD' + n일 → 'YYYY-MM-DD'
+export function addDays(day, n) {
+  const d = new Date(`${day}T12:00:00`)
+  d.setDate(d.getDate() + n)
+  return toDay(d)
+}
+
+// 오늘부터 그날까지 며칠 남았나 (지났으면 음수)
+export function daysUntil(day) {
+  return Math.round((new Date(`${day}T12:00:00`) - new Date(`${toDay()}T12:00:00`)) / 86400000)
+}
+
+// 반납 예정일 → 'D-3' / 'D-day' / '연체 2일'
+export function dueLabel(day) {
+  const n = daysUntil(day)
+  return n > 0 ? `D-${n}` : n === 0 ? 'D-day' : `연체 ${-n}일`
+}
+
 export function formatDate(iso) {
   const d = new Date(iso)
   const mm = String(d.getMonth() + 1).padStart(2, '0')

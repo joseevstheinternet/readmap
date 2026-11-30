@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatDate, toDay, dayToIso } from '../lib/utils.js'
+import { DateField } from './DateField.jsx'
 
 // 완독 기록 입력: 읽은 기간 + 한줄평·사이버 필사(선택)
 // defaultStart: 읽는 중 기록의 시작일 (없으면 오늘)
@@ -19,15 +20,15 @@ export function ReviewForm({ initial, finished, defaultStart, onSave, onCancel }
   return (
     <form className="card review-form" onSubmit={onSubmit}>
       <div className="date-range">
-        <label className="field">
+        <div className="field">
           <span className="field-label">시작일</span>
-          <input type="date" value={start} max={today} onChange={(e) => setStart(e.target.value)} required />
-        </label>
+          <DateField value={start} max={today} onChange={setStart} label="시작일" />
+        </div>
         <span className="date-tilde">~</span>
-        <label className="field">
+        <div className="field">
           <span className="field-label">완독일</span>
-          <input type="date" value={end} max={today} onChange={(e) => setEnd(e.target.value)} required />
-        </label>
+          <DateField value={end} max={today} onChange={setEnd} label="완독일" align="right" />
+        </div>
       </div>
       <label className="field">
         <span className="field-label">

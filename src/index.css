@@ -162,9 +162,10 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 .desc-wrap { display: flex; flex-direction: column; }
 .more-link { align-self: flex-end !important; margin-top: 4px; color: var(--muted); font-size: 13px; text-decoration: underline; }
 .seg-2 { grid-template-columns: repeat(2, 1fr); }
-/* 지역 선택: 나의 지역 선택칸과 같은 화살표·여백 */
-.searchbar select { flex: none; width: 92px; /* 글자 잘림 방지: 너비 고정, 세로 패딩 0 (높이는 옆 칸에 맞춤) */ border: 1px solid var(--line); border-radius: 10px; padding: 0 32px 0 12px; line-height: normal; font-size: 16px; color: var(--ink); appearance: none; -webkit-appearance: none;
-  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; }
+/* 지역 선택: 드롭다운 너비 고정, 높이는 옆 입력칸에 맞춤 */
+.searchbar .select-box { flex: none; width: 92px; display: flex; }
+.searchbar .select-btn { height: auto; font-size: 16px; }
+.searchbar .pop-list { right: auto; min-width: 120px; }
 .lib-item { display: flex; flex-direction: column; gap: 4px; }
 .lib-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .lib-item-head h3 { margin: 0; }
@@ -229,7 +230,7 @@ blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); b
 .review-quote-only { flex: 1; min-width: 0; }
 .finished-body { display: flex; flex-direction: column; gap: 2px; }
 .reading-area { display: flex; flex-direction: column; gap: 12px; }
-.status-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.status-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } /* 읽는 중 · 대출 · 완독 */
 .status-actions .btn { padding: 12px; }
 .btn.active { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .progress { display: flex; flex-direction: column; gap: 6px; }
@@ -432,10 +433,8 @@ button.cal-cell { border: none; background: none; font: inherit; color: inherit;
 
 /* 지역 선택 */
 .region-picker { display: flex; align-items: center; gap: 8px; }
-.region-picker select { flex: 1; min-width: 0; height: 40px; padding: 0 32px 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font: inherit; font-size: 14px;
-  /* 기본 화살표 대신 직접 그린 화살표: 오른쪽 여백을 왼쪽 글자 여백(12px)과 맞춤 */
-  appearance: none; -webkit-appearance: none;
-  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.region-picker .select-box { flex: 1; min-width: 0; }
+.region-picker .select-btn { height: 40px; font-size: 14px; }
 .modal-label { font-size: 13px; font-weight: 600; margin-bottom: -6px; }
 .lib-group { font-size: 12px; color: var(--muted); margin: 20px 0 0; padding-bottom: 10px; } /* 묶음 이름과 아래 선 사이 */
 .lib-group:first-of-type { margin-top: 4px; }
@@ -488,3 +487,77 @@ button.cal-cell { border: none; background: none; font: inherit; color: inherit;
   font-size: 18px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
 .link-enter p { grid-column: 1 / -1; }
 .link-ok { color: var(--point); }
+
+/* 도서관 대출 */
+.loan-form { display: flex; flex-direction: column; gap: 12px; }
+.loan-custom { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.loan-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.chip.on { background: var(--point); color: var(--on-point); border-color: var(--point); }
+.loan-card { display: flex; flex-direction: column; }
+.loan-ask { font-weight: 600; margin-bottom: 4px; }
+.loan-item { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.loan-card > .loan-item:first-child, .loan-ask + .loan-item { border-top: 0; padding-top: 4px; }
+.loan-card > .loan-item:last-child { padding-bottom: 0; }
+.loan-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.loan-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loan-actions { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.btn.small { padding: 6px 14px; font-size: 13px; }
+.text-btn.danger { color: var(--accent); }
+/* D-day 표시: 평소 흐리게, 3일 이내 포인트 색, 지나면 경고색 */
+.due { justify-self: end; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.due.soon { color: var(--point); }
+.due.over { color: var(--accent); }
+/* 캘린더 반납 예정 */
+.cal-due { position: absolute; left: 2px; right: 2px; top: 42%; z-index: 1; /* 날짜 아래, 기간 선 위 */ font-size: 9px; font-weight: 800; text-align: center; color: var(--point);
+  border: 1.5px solid var(--point); border-radius: 99px; background: var(--paper); line-height: 1.4; }
+.cal-day-cover.due { border: 2px dashed var(--point); background: none; }
+/* 홈 반납 임박 */
+.due-banners { display: flex; flex-direction: column; gap: 6px; }
+.due-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; }
+.due-banner.over { border-color: var(--accent); }
+.due-banner .due { justify-self: auto; }
+.due-banner-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 날짜 고르기 (브라우저 기본 달력 대신) */
+.date-field { position: relative; min-width: 0; }
+.date-btn { width: 100%; text-align: left; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 10px;
+  padding: 9px 12px; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.date-btn.open { border-color: var(--point); box-shadow: 0 0 0 1px var(--point); }
+.date-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 280px; padding: 12px; border-radius: 14px;
+  background: var(--paper); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  transform-origin: top left; animation: date-pop 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+.date-pop.right { left: auto; right: 0; transform-origin: top right; }
+@keyframes date-pop { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+.date-pop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 15px; }
+.date-pop-head button { border: none; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 2px 10px; border-radius: 8px; }
+.date-pop-head button:hover { background: var(--bg); color: var(--ink); }
+.date-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.date-week { text-align: center; font-size: 11px; color: var(--muted); padding: 2px 0 6px; }
+.date-week.sun { color: #d9534f; }
+.date-week.sat { color: #4a7bd0; }
+.date-day { aspect-ratio: 1; border: none; background: none; color: var(--ink); border-radius: 50%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.date-day:hover:not(:disabled) { background: var(--bg); }
+.date-day.today { box-shadow: inset 0 0 0 1.5px var(--point); font-weight: 700; }
+.date-day.on { background: var(--point); color: var(--on-point); font-weight: 700; }
+.date-day:disabled { opacity: 0.25; cursor: default; }
+.date-today { display: block; margin: 8px 0 0 auto; }
+.start-date .date-field { width: 160px; }
+
+/* 도서관 자동 완성 + 드롭다운 목록 (같은 모양) */
+.lib-input { position: relative; }
+.lib-input .loan-custom { width: 100%; }
+.pop-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow-y: auto;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15);
+  animation: date-pop 0.16s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: top; }
+.pop-list button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  border: none; background: none; color: var(--ink); padding: 8px 10px; border-radius: 8px; }
+.pop-list button.on { background: var(--bg); }
+.pop-list button.picked b { color: var(--point); }
+.pop-list b { font-weight: 600; font-size: 14px; }
+/* 드롭다운 버튼: 지역 선택칸과 같은 화살표 */
+.select-box { position: relative; }
+.select-btn { width: 100%; height: 42px; text-align: left; padding: 0 32px 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 15px;
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-btn.open { border-color: var(--point); box-shadow: 0 0 0 1px var(--point); }

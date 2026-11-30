@@ -10,11 +10,13 @@ import { useNow } from '../lib/useNow.js'
 import { formatDate, toDay } from '../lib/utils.js'
 import { regionLabel } from '../data/regions.js'
 import { Receipt } from '../components/Receipt.jsx'
+import { LoanForm, LoanItem } from '../components/Loan.jsx'
+import { DateField } from '../components/DateField.jsx'
 
 export default function BookDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { state, addFinished, updateFinished, logPage, setReadingStart, toggleLibrary } = useReading()
+  const { state, addFinished, updateFinished, logPage, setReadingStart, toggleLibrary, addLoan } = useReading()
   const [book, setBook] = useState(null)
   const [libs, setLibs] = useState(null)
   const [recs, setRecs] = useState(null)
@@ -24,6 +26,8 @@ export default function BookDetail() {
   const [page, setPage] = useState('')
   const [totalInput, setTotalInput] = useState('')
   const [logOpen, setLogOpen] = useState(false)
+  const [loanOpen, setLoanOpen] = useState(false)
+  const [finishStart, setFinishStart] = useState(null) // 반납하고 완독 기록을 열 때 시작일 = 대출일
   const now = useNow()
   // 완독 영수증: 처음 완독 기록할 때만 (고칠 땐 안 나옴). 훅이라 아래 early return보다 위에
   const [receipt, setReceipt] = useState(null)
@@ -35,6 +39,8 @@ export default function BookDetail() {
     setError(null)
     setEditing(false)
     setLogOpen(false)
+    setLoanOpen(false)
+    setFinishStart(null)
     getBook(id).then(setBook).catch((e) => setError(e.message))
     getRecommendations(id).then(setRecs).catch(() => setRecs([]))
     getBookStats(id).then(setStats).catch(() => setStats(null))
@@ -47,6 +53,10 @@ export default function BookDetail() {
   const isSaved = (lib) => state.libraries.some((l) => l.code === lib.code)
   const saved = sortLibs(allLibs.filter(isSaved))
   const others = sortLibs(allLibs.filter((l) => !isSaved(l)))
+  // 이 책을 지금 빌리고 있는 기록 (반납 전)
+  const activeLoans = (state.loans || []).filter((l) => l.bookId === id && !l.returnedDate)
+  // 대출 기록할 때 고르는 도서관: 자주 가는 도서관 → 이 책 소장 도서관
+  const loanLibs = [...new Map([...state.libraries, ...saved, ...others].map((l) => [l.code, { code: l.code, name: l.name, address: l.address }])).values()]
   const regionKey = `${state.region?.sido || '11'}-${state.region?.dtl || ''}`
   useEffect(() => {
     setLibs(null)
@@ -66,7 +76,7 @@ export default function BookDetail() {
 
   const mine = state.finished.find((f) => f.id === id)
   const reading = state.reading[id]
-  const lastPage = reading?.logs[0]?.page
+  const lastPage = reading?.logs?.[0]?.page
   const reviews = [
     ...(mine && (mine.review || mine.quote) ? [{ ...mine, color: state.color, mine: true }] : []),
     ...getReviews(id),
@@ -83,6 +93,15 @@ export default function BookDetail() {
     logPage({ ...book, pages: total }, n)
     setPage('')
     setTotalInput('')
+  }
+
+  // 아직 완독 전인 책을 반납하면 완독 기록을 바로 열어 줌 (시작일 = 대출일, 완독일 = 오늘)
+  function onLoanReturned(loan) {
+    setFinishStart(loan.loanDate)
+    setLogOpen(false)
+    setLoanOpen(false)
+    setEditing(true)
+    setTimeout(() => document.querySelector('.review-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
 
   function onSave(record) {
@@ -134,8 +153,18 @@ export default function BookDetail() {
         )
       })()}
 
+      {/* 지금 빌리고 있으면 반납일. 다 읽었는데 아직 반납 전이면 한 줄로 물어봄 */}
+      {activeLoans.length > 0 && (
+        <div className="card loan-card">
+          {mine && <p className="small loan-ask">다 읽었다면 반납도 했나요?</p>}
+          {activeLoans.map((l) => (
+            <LoanItem key={l.id} loan={l} onReturned={mine ? undefined : onLoanReturned} />
+          ))}
+        </div>
+      )}
+
       {editing ? (
-        <ReviewForm initial={mine} finished={!!mine} defaultStart={reading?.startDate} onSave={onSave} onCancel={() => setEditing(false)} />
+        <ReviewForm initial={mine} finished={!!mine} defaultStart={finishStart || reading?.startDate} onSave={onSave} onCancel={() => setEditing(false)} />
       ) : mine ? (
         <div className="card my-record">
           <div className="my-record-head">
@@ -155,14 +184,27 @@ export default function BookDetail() {
             <button className={`btn ${logOpen ? 'active' : ''}`} onClick={() => setLogOpen((v) => !v)} aria-expanded={logOpen}>
               읽는 중
             </button>
+            <button className={`btn ${loanOpen ? 'active' : ''}`} onClick={() => setLoanOpen((v) => !v)} aria-expanded={loanOpen}>
+              대출
+            </button>
             <button className="btn primary" onClick={() => setEditing(true)}>완독</button>
           </div>
+          {loanOpen && (
+            <LoanForm
+              libraries={loanLibs}
+              onCancel={() => setLoanOpen(false)}
+              onSave={(loan) => {
+                addLoan(book, loan)
+                setLoanOpen(false)
+              }}
+            />
+          )}
           {lastPage && <Progress page={lastPage} total={knownTotal} />}
           {reading && (
-            <label className="start-date">
+            <div className="start-date">
               <span className="muted small">시작일</span>
-              <input type="date" value={reading.startDate || toDay(reading.logs.at(-1).date)} max={toDay()} onChange={(e) => e.target.value && setReadingStart(id, e.target.value)} />
-            </label>
+              <DateField value={reading.startDate || toDay(reading.logs?.at(-1)?.date)} max={toDay()} onChange={(day) => setReadingStart(id, day)} label="시작일" />
+            </div>
           )}
           {logOpen && (
             <form onSubmit={onLog} className="log-form">
@@ -178,7 +220,7 @@ export default function BookDetail() {
               <button className="btn primary">기록</button>
             </form>
           )}
-          {reading?.logs.length > 1 && (
+          {reading?.logs?.length > 1 && (
             <ul className="page-history">
               {reading.logs.slice(0, 5).map((l, i) => (
                 <li key={i}>

@@ -70,7 +70,9 @@ export function DeviceLink() {
             <>
               <p className="link-code-value" aria-label={made.code.split('').join(' ')}>{pretty(made.code)}</p>
               <p className="muted small">
-                다른 기기의 나의 독서 › 기기 연결 › 코드 입력에 넣어 주세요. {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} 동안 한 번만 쓸 수 있습니다.
+                다른 기기의 나의 독서 › 기기 연결 › 코드 입력에 넣어 주세요.
+                <br />
+                {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} 동안 한 번만 쓸 수 있습니다.
               </p>
             </>
           ) : (

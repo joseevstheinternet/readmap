@@ -6,6 +6,7 @@ import { BookRow } from '../components/Book.jsx'
 import { StarButton, OpenBadge, SearchIcon, ArrowIcon } from '../components/Icons.jsx'
 import { useNow } from '../lib/useNow.js'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
+import { Select } from '../components/Select.jsx'
 
 const LIB_LIMIT = 50
 const TABS = [['book', '책'], ['lib', '도서관']]
@@ -109,11 +110,7 @@ function LibrarySearch({ params, setParams }) {
   return (
     <>
       <form onSubmit={onSubmit} className="searchbar">
-        <select value={region} onChange={(e) => update({ region: e.target.value })} aria-label="지역">
-          {regions.map((r) => (
-            <option key={r.code} value={r.code}>{r.name}</option>
-          ))}
-        </select>
+        <Select label="지역" value={region} onChange={(v) => update({ region: v })} options={regions.map((r) => ({ value: r.code, label: r.name }))} />
         <input name="q" defaultValue={q} key={q} placeholder="도서관 이름, 동네" />
         <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
       </form>

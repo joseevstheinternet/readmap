@@ -1,7 +1,7 @@
-// 독서 캘린더: 완독한 날엔 표지, 읽은 기간엔 책 색 선
+// 독서 캘린더: 완독한 날엔 표지, 읽은 기간엔 책 색 선, 반납 예정일엔 '반납' 표시
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { toDay, formatDate } from '../lib/utils.js'
+import { toDay, formatDate, dueLabel } from '../lib/utils.js'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 const MAX_LINES = 3 // 하루에 보여줄 기간 선 최대 개수
@@ -16,7 +16,7 @@ function buildMonth(year, month) {
   return cells
 }
 
-export function ReadingCalendar({ finished, reading }) {
+export function ReadingCalendar({ finished, reading, loans = [] }) {
   const today = toDay()
   const [cursor, setCursor] = useState(() => {
     const d = new Date()
@@ -26,7 +26,7 @@ export function ReadingCalendar({ finished, reading }) {
   // 기간: 완독 책은 시작일~완독일, 읽는 중인 책은 시작일~오늘
   const spans = [
     ...finished.map((b) => ({ ...b, from: b.startDate || toDay(b.date), to: toDay(b.date), done: true })),
-    ...reading.map((r) => ({ ...r, from: r.startDate || toDay(r.logs.at(-1).date), to: today, done: false })),
+    ...reading.map((r) => ({ ...r, from: r.startDate || toDay(r.logs?.at(-1)?.date), to: today, done: false })),
   ]
 
   const [selected, setSelected] = useState(null) // 그날 기록 목록을 펼칠 날짜
@@ -39,11 +39,14 @@ export function ReadingCalendar({ finished, reading }) {
     })
   }
 
-  // 그날 기록: 그날 끝낸 책 먼저, 그다음 그날 읽고 있던 책
+  // 반납 예정 (반납 전인 대출만 받음)
+  const dueOn = (day) => loans.filter((l) => l.dueDate === day).map((l) => ({ ...l, key: `due-${l.id}`, due: true }))
+
+  // 그날 기록: 반납 예정 먼저, 그날 끝낸 책, 그다음 그날 읽고 있던 책
   const onDay = (day) => {
     const ends = spans.filter((s) => s.done && s.to === day)
     const during = spans.filter((s) => !ends.includes(s) && s.from <= day && day <= s.to)
-    return [...ends, ...during]
+    return [...dueOn(day), ...ends, ...during]
   }
   const selectedItems = selected ? onDay(selected) : []
 
@@ -80,6 +83,7 @@ export function ReadingCalendar({ finished, reading }) {
                 )
               ) : null}
               <span className="cal-date">{Number(day.slice(8))}</span>
+              {dueOn(day).length > 0 && <span className="cal-due">반납</span>}
               {ends.length > 1 && <span className="cal-more">+{ends.length - 1}</span>}
               {!cover && lines.length > 0 && (
                 <span className="cal-lines">
@@ -101,7 +105,7 @@ export function ReadingCalendar({ finished, reading }) {
           if (items.length === 1 && cover) {
             return <Link key={day} to={`/book/${cover.id}`} className={cls} title={cover.title}>{cellBody}</Link>
           }
-          if (items.length > 1 || lines.length > 0) {
+          if (items.length > 1 || lines.length > 0 || dueOn(day).length > 0) {
             return (
               <button key={day} type="button" className={cls} onClick={() => setSelected((v) => (v === day ? null : day))} aria-pressed={selected === day}>
                 {cellBody}
@@ -119,7 +123,22 @@ export function ReadingCalendar({ finished, reading }) {
             <button className="cal-day-close" onClick={() => setSelected(null)} aria-label="닫기">×</button>
           </p>
           <ul>
-            {selectedItems.map((s) => (
+            {selectedItems.map((s) =>
+              s.due ? (
+                <li key={s.key}>
+                  <Link to={`/book/${s.bookId}`}>
+                    {s.cover ? (
+                      <img className="cal-day-cover" src={s.cover.replace(/^http:\/\//, 'https://')} alt="" referrerPolicy="no-referrer" />
+                    ) : (
+                      <span className="cal-day-cover due" />
+                    )}
+                    <span className="cal-day-body">
+                      <b>{s.title}</b>
+                      <span className="muted small">반납 예정 · {s.libName} · {dueLabel(s.dueDate)}</span>
+                    </span>
+                  </Link>
+                </li>
+              ) : (
               <li key={s.id}>
                 <Link to={`/book/${s.id}`}>
                   {s.cover ? (
@@ -135,7 +154,8 @@ export function ReadingCalendar({ finished, reading }) {
                   </span>
                 </Link>
               </li>
-            ))}
+              )
+            )}
           </ul>
         </div>
       )}

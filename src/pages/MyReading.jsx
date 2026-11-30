@@ -12,6 +12,7 @@ import { PalettePicker } from '../components/PalettePicker.jsx'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 import { RegionPicker } from '../components/RegionPicker.jsx'
 import { DeviceLink } from '../components/DeviceLink.jsx'
+import { LoanItem } from '../components/Loan.jsx'
 import { useTheme } from '../lib/theme.js'
 
 const filters = [
@@ -33,8 +34,9 @@ export default function MyReading() {
   const pane = usePaneClass(VIEWS, view)
   const [hex, setHex] = useState(state.color || '')
   const towerRef = useRef(null)
-  // 읽는 중: 최근에 기록한 순
-  const reading = Object.values(state.reading || {}).sort((x, y) => y.logs[0].date.localeCompare(x.logs[0].date))
+  // 읽는 중: 최근에 기록한 순 (대출로 들어와서 쪽수 기록이 아직 없으면 시작일 기준)
+  const lastTouch = (r) => r.logs?.[0]?.date || r.startDate || ''
+  const reading = Object.values(state.reading || {}).sort((x, y) => lastTouch(y).localeCompare(lastTouch(x)))
 
   useEffect(() => setHex(state.color || ''), [state.color])
 
@@ -59,13 +61,27 @@ export default function MyReading() {
     else setHex(state.color || '')
   }
 
+  // 반납 전인 대출, 반납일 가까운 순
+  const loans = (state.loans || []).filter((l) => !l.returnedDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+
   return (
     <>
+      {loans.length > 0 && (
+        <section className="loans-section">
+          <h2>빌린 책</h2>
+          <div className="card loan-card">
+            {loans.map((l) => (
+              <LoanItem key={l.id} loan={l} withTitle />
+            ))}
+          </div>
+        </section>
+      )}
+
       <ViewTabs tabs={VIEWS} value={view} onChange={setView} />
 
       {view === 'calendar' ? (
         <section className={`card ${pane}`} key="calendar">
-          <ReadingCalendar finished={state.finished} reading={reading} />
+          <ReadingCalendar finished={state.finished} reading={reading} loans={loans} />
           {state.finished.length === 0 && reading.length === 0 && (
             <div className="empty">
               <p className="muted small">읽는 중이나 완독을 기록하면 캘린더에 표시됩니다.</p>
@@ -114,7 +130,7 @@ export default function MyReading() {
           <input value={hex} onChange={(e) => setHex(e.target.value)} onBlur={saveHex} maxLength={7} spellCheck={false} />
         </form>
         <PalettePicker palette={palette.id} color={state.color} onPick={setColor} />
-        <p className="muted small">세트에서 고르거나 코드를 입력해 변경할 수 있습니다. 선택한 색은 앱 전체에, 세트는 책장에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
+        <p className="muted small">세트에서 고르거나 코드를 입력해 변경할 수 있습니다.<br />선택한 색은 앱 전체에, 세트는 책장에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
         <div className="seg">
@@ -134,7 +150,7 @@ export default function MyReading() {
                 <span className="spine" style={{ background: spineColor(r) }} />
                 <div className="finished-body">
                   <Link to={`/book/${r.id}`}>{r.title}</Link>
-                  <Progress page={r.logs[0].page} total={r.pages} />
+                  {r.logs?.[0] ? <Progress page={r.logs[0].page} total={r.pages} /> : <span className="muted small">아직 쪽수 기록 전</span>}
                 </div>
               </li>
             ))}

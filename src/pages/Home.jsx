@@ -4,6 +4,8 @@ import { getPopularBooks, getRegions, getRegionGenres, getRecommendations, USE_M
 import { useReading } from '../store/reading.jsx'
 import { Shelf, ShelfItem } from '../components/Book.jsx'
 import { SearchIcon } from '../components/Icons.jsx'
+import { daysUntil, dueLabel } from '../lib/utils.js'
+import { dueTone } from '../components/Loan.jsx'
 
 export default function Home() {
   const navigate = useNavigate()
@@ -39,6 +41,11 @@ export default function Home() {
   const region = regions.find((r) => r.code === selected)
   const maxPct = Math.max(1, ...(genres?.top || []).map(([, pct]) => pct))
 
+  // 반납이 3일 안으로 다가왔거나 지난 대출 → 맨 위에 한 줄씩
+  const dueSoon = (state.loans || [])
+    .filter((l) => !l.returnedDate && daysUntil(l.dueDate) <= 3)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+
   function onSearch(e) {
     e.preventDefault()
     const q = new FormData(e.currentTarget).get('q').trim()
@@ -47,6 +54,19 @@ export default function Home() {
 
   return (
     <>
+      {dueSoon.length > 0 && (
+        <div className="due-banners">
+          {dueSoon.map((l) => (
+            <Link key={l.id} to="/me" className={`due-banner ${dueTone(l.dueDate)}`}>
+              <span className={`due ${dueTone(l.dueDate)}`}>{dueLabel(l.dueDate)}</span>
+              <span className="due-banner-text">
+                ‘{l.title}’ 반납 · <span className="muted">{l.libName}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+
       <form onSubmit={onSearch} className="searchbar">
         <input name="q" placeholder="책 제목, 저자로 찾기" />
         <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>

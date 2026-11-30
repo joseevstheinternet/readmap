@@ -48,6 +48,19 @@ export const SCHEMA = [
     position INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, lib_code)
   )`,
+  // 도서관 대출: 한 책을 여러 번 빌릴 수 있어서 대출 건마다 loan_id. 날짜는 'YYYY-MM-DD', 반납 전이면 returned_date NULL
+  `CREATE TABLE IF NOT EXISTS loans (
+    user_id TEXT NOT NULL,
+    loan_id TEXT NOT NULL,
+    book_id TEXT NOT NULL,
+    title TEXT, author TEXT, cover TEXT,
+    lib_code TEXT, lib_name TEXT,
+    loan_date TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    returned_date TEXT,
+    extended INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, loan_id)
+  )`,
   // 연결된 다른 기기의 토큰 (처음 만든 기기 토큰은 users.token_hash)
   `CREATE TABLE IF NOT EXISTS devices (
     token_hash TEXT PRIMARY KEY,
