@@ -477,3 +477,14 @@ button.cal-cell { border: none; background: none; font: inherit; color: inherit;
 @keyframes rc-print { from { transform: translateY(-100%); } to { transform: none; } }
 @keyframes rc-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .receipt { animation: none; } }
+
+/* 기기 연결 */
+.device-link { display: flex; flex-direction: column; gap: 14px; }
+.device-link-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.link-code { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.link-code-value { font-size: 30px; font-weight: 800; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; color: var(--point); }
+.link-enter { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.link-enter input { min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 10px 12px;
+  font-size: 18px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.link-enter p { grid-column: 1 / -1; }
+.link-ok { color: var(--point); }

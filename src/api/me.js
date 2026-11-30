@@ -37,7 +37,7 @@ let registering = null
 export function register() {
   registering ||= request('/register', { method: 'POST' })
     .then((account) => {
-      localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account))
+      saveAccount(account)
       return account
     })
     .finally(() => {
@@ -46,7 +46,16 @@ export function register() {
   return registering
 }
 
+export function saveAccount(account) {
+  localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account))
+}
+
 export const fetchMe = (account) => request('', { account })
+export const deleteMe = (account) => request('', { account, method: 'DELETE' })
+
+// 기기 연결: 지금 기기에서 코드 만들기 / 다른 기기에서 코드 입력
+export const createLinkCode = (account) => request('/link', { account, method: 'POST' })
+export const claimLinkCode = (code) => request('/link/claim', { method: 'POST', body: { code } })
 export const pushChanges = (account, changes) => request('/sync', { account, method: 'POST', body: changes })
 
 // ── 바뀐 것 찾기 ──

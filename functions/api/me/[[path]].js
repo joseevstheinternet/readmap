@@ -3,6 +3,8 @@
 // GET    /api/me           내 기록 전체
 // POST   /api/me/sync      바뀐 것만 반영 { settings, finished: { upsert, remove }, reading: {...}, libraries: {...} }
 // DELETE /api/me           내 계정과 기록 전부 삭제
+// POST   /api/me/link      다른 기기 연결 코드 만들기 → { code, expiresAt } (10분, 한 번만)
+// POST   /api/me/link/claim  { code } 코드 입력한 기기에 같은 계정의 새 토큰 발급 → { id, token } (인증 불필요)
 // 인증: Authorization: Bearer <id>.<token>
 import { SCHEMA } from '../../_schema.js'
 import { json } from '../../_shared.js'
@@ -24,13 +26,21 @@ async function sha256(text) {
 const randomHex = (bytes) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 // 토큰 확인 → 사용자 id, 틀리면 null
+// 처음 만든 기기는 users.token_hash, 연결한 기기는 devices에 있음
 async function auth(request, db) {
   const m = /^Bearer ([a-f0-9-]{36})\.([a-f0-9]{64})$/.exec(request.headers.get('authorization') || '')
   if (!m) return null
-  const row = await db.prepare('SELECT token_hash FROM users WHERE id = ?').bind(m[1]).first()
-  if (!row || row.token_hash !== (await sha256(m[2]))) return null
-  return m[1]
+  const hash = await sha256(m[2])
+  const row = await db
+    .prepare('SELECT 1 FROM users WHERE id = ?1 AND token_hash = ?2 UNION SELECT 1 FROM devices WHERE user_id = ?1 AND token_hash = ?2')
+    .bind(m[1], hash)
+    .first()
+  return row ? m[1] : null
 }
+
+// 연결 코드: 헷갈리는 글자(0/O, 1/I/L) 뺀 31자 중 6자리 → 약 8억 9천만 가지, 10분 지나면 못 씀
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join('')
 
 // 글자 길이 제한 (이상한 값이 대량으로 들어오는 것 막기)
 const str = (v, max = 300) => (v == null ? null : String(v).slice(0, max))
@@ -143,6 +153,25 @@ export async function onRequest({ request, env, params }) {
   const path = (params.path || []).join('/')
   const method = request.method
 
+  // 코드로 연결 (새 기기는 아직 이 계정 토큰이 없으니 인증 없이)
+  if (method === 'POST' && path === 'link/claim') {
+    let code = ''
+    try {
+      code = String((await request.json()).code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+    } catch {
+      /* 아래에서 잘못된 코드로 처리 */
+    }
+    const t = now()
+    const row = code.length === 6 && (await db.prepare('SELECT user_id FROM link_codes WHERE code = ? AND expires_at > ?').bind(code, t).first())
+    if (!row) return json({ error: 'invalid_code' }, 400)
+    const token = randomHex(32)
+    await db.batch([
+      db.prepare('DELETE FROM link_codes WHERE code = ?').bind(code), // 한 번 쓰면 끝
+      db.prepare('INSERT INTO devices (token_hash, user_id, created_at) VALUES (?, ?, ?)').bind(await sha256(token), row.user_id, t),
+    ])
+    return json({ id: row.user_id, token })
+  }
+
   if (method === 'POST' && path === 'register') {
     const id = crypto.randomUUID()
     const token = randomHex(32)
@@ -168,9 +197,20 @@ export async function onRequest({ request, env, params }) {
     return json({ ok: true, applied: st.length })
   }
 
+  if (method === 'POST' && path === 'link') {
+    const code = newCode()
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
+    await db.batch([
+      db.prepare('DELETE FROM link_codes WHERE user_id = ? OR expires_at <= ?').bind(uid, now()), // 예전 코드·지난 코드 정리
+      db.prepare('INSERT INTO link_codes (code, user_id, expires_at) VALUES (?, ?, ?)').bind(code, uid, expiresAt),
+    ])
+    return json({ code, expiresAt })
+  }
+
   if (method === 'DELETE' && path === '') {
     await db.batch(
-      ['finished', 'reading', 'reading_logs', 'libraries'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid))
+      ['finished', 'reading', 'reading_logs', 'libraries', 'devices', 'link_codes']
+        .map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid))
         .concat(db.prepare('DELETE FROM users WHERE id = ?').bind(uid))
     )
     return json({ ok: true })

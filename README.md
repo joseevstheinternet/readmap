@@ -34,8 +34,9 @@ npm run dev
 
 - 계정은 익명: 처음 켤 때 서버가 id + 토큰 발급, 기기 localStorage에 보관. 서버엔 토큰 해시만 저장
 - 기록은 기기에 먼저 저장하고, 바뀐 것만 0.8초 모아서 `POST /api/me/sync`로 올림. 실패하면 15초 뒤 다시
-- 켤 때 서버 기록을 받아옴. 못 올린 변경이 남아 있으면 기기 기록이 우선
-- 테이블은 `functions/_schema.js` (users, finished, reading, reading_logs, libraries). 첫 요청 때 없으면 만듦
+- 켤 때, 앱으로 다시 돌아올 때 서버 기록을 받아옴. 못 올린 변경이 남아 있으면 기기 기록이 우선
+- 기기 연결: 나의 독서 > 기기 연결에서 6자리 코드(10분, 1회용) 만들고 다른 기기에서 입력. 기기마다 토큰 따로(devices), 이 기기에만 있던 기록은 합침
+- 테이블은 `functions/_schema.js` (users, devices, link_codes, finished, reading, reading_logs, libraries). 첫 요청 때 없으면 만듦
 - Pages 설정 > 바인딩에 D1 데이터베이스를 변수 이름 `DB`로 연결
 - 예시 기록(샘플)은 올리지 않음
 - `npm run dev`(Vite)에는 함수 서버가 없어서 동기화 꺼짐. 로컬에서 확인하려면 `npx wrangler pages dev dist --d1 DB`
@@ -53,6 +54,7 @@ src/
     Book.jsx           표지, 선반 아이템, 리스트 행
     BookShelf.jsx      책장, 이미지 저장용 바코드
     Receipt.jsx        완독 영수증
+    DeviceLink.jsx     기기 연결 코드
   pages/
     Home.jsx           인기 대출, 개인화 추천, 지역별 강세 장르
     Search.jsx         책 검색, 도서관 검색
@@ -63,7 +65,7 @@ src/
 ## TODO
 
 - [x] 기록 서버 저장 (D1, 익명 계정)
-- [ ] 다른 기기로 기록 옮기기 (연결 코드)
+- [x] 다른 기기로 기록 옮기기 (연결 코드)
 - [ ] 타 사용자 기록은 아직 목업
 - [ ] 지역별 강세 장르 실데이터
 - [ ] 정보나루 응답 필드 매핑(`toBook`) 실제 응답으로 검증

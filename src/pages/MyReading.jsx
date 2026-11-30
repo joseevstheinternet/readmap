@@ -11,6 +11,7 @@ import { useCoverColors } from '../lib/coverColor.js'
 import { PalettePicker } from '../components/PalettePicker.jsx'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 import { RegionPicker } from '../components/RegionPicker.jsx'
+import { DeviceLink } from '../components/DeviceLink.jsx'
 import { useTheme } from '../lib/theme.js'
 
 const filters = [
@@ -183,6 +184,12 @@ export default function MyReading() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section>
+        <h2>기기 연결</h2>
+        <p className="muted small">휴대폰과 컴퓨터처럼 여러 기기에서 같은 기록을 쓸 수 있습니다.</p>
+        <DeviceLink />
       </section>
     </>
   )

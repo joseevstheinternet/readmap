@@ -1,5 +1,6 @@
 // D1 테이블 구조. 처음 요청이 올 때 없으면 만듦 (CREATE TABLE IF NOT EXISTS라 여러 번 돌아도 괜찮음)
 // 계정은 익명: 앱이 처음 켜질 때 받은 id + 비밀 토큰으로 구분, 서버엔 토큰의 해시만 저장
+// 기기를 연결하면 같은 계정에 기기별 토큰이 하나씩 늘어남 (devices)
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
@@ -46,5 +47,17 @@ export const SCHEMA = [
     name TEXT, address TEXT, hours TEXT, closed TEXT,
     position INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, lib_code)
+  )`,
+  // 연결된 다른 기기의 토큰 (처음 만든 기기 토큰은 users.token_hash)
+  `CREATE TABLE IF NOT EXISTS devices (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  // 기기 연결 코드: 10분 동안 한 번만 쓸 수 있음
+  `CREATE TABLE IF NOT EXISTS link_codes (
+    code TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at TEXT NOT NULL
   )`,
 ]

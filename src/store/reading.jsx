@@ -3,7 +3,9 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { colorFromId, toDay } from '../lib/utils.js'
 import { sampleFinished } from '../data/mock.js'
 import { USE_MOCK } from '../api/library.js'
-import { EMPTY, SyncOff, diff, fetchMe, forgetAccount, getAccount, pushChanges, register, toSyncable } from '../api/me.js'
+import {
+  EMPTY, SyncOff, claimLinkCode, createLinkCode, deleteMe, diff, fetchMe, forgetAccount, getAccount, pushChanges, register, saveAccount, toSyncable,
+} from '../api/me.js'
 
 const KEY = 'readmap:v1'
 const PENDING_KEY = 'readmap:sync-pending' // 서버에 아직 못 올린 변경이 있음
@@ -35,7 +37,7 @@ export function ReadingProvider({ children }) {
     }
   }, [state])
 
-  useServerSync(state, setState)
+  const sync = useServerSync(state, setState)
 
   const actions = {
     // palette를 같이 넘기면 세트도 바꿈, 안 넘기면 세트는 그대로 (hex 직접 입력)
@@ -104,25 +106,72 @@ export function ReadingProvider({ children }) {
     clearSample: () => setState((s) => ({ ...s, finished: s.finished.filter((f) => !isSample(f)) })),
   }
 
-  return <ReadingContext.Provider value={{ state, ...actions }}>{children}</ReadingContext.Provider>
+  return <ReadingContext.Provider value={{ state, ...actions, sync }}>{children}</ReadingContext.Provider>
 }
 
 // ── 서버 동기화 ──
 // 1) 켤 때: 계정이 없으면 만들고 이 기기 기록을 통째로 올림
 //          계정이 있으면 서버 기록을 받아옴 (단, 못 올린 변경이 남아 있으면 이 기기 기록이 우선)
+//          다른 기기에서 바꾼 것도 보이게, 앱으로 다시 돌아올 때도 받아옴
 // 2) 그 뒤: 기록이 바뀔 때마다 0.8초 모아서 바뀐 것만 올림, 실패하면 15초 뒤 다시
+// 3) 기기 연결: 코드 만들기 / 코드 입력해서 다른 기기 기록과 합치기
+const pending = (on) => {
+  try {
+    on ? localStorage.setItem(PENDING_KEY, '1') : localStorage.removeItem(PENDING_KEY)
+  } catch {
+    /* 무시 */
+  }
+}
+const isPending = () => {
+  try {
+    return !!localStorage.getItem(PENDING_KEY)
+  } catch {
+    return false
+  }
+}
+
+// 서버 기록으로 맞춘 상태 (설정은 서버에 없으면 이 기기 값 유지, 예시 기록은 이 기기 것 유지)
+function withServer(s, server) {
+  const st = server.settings
+  return {
+    ...s,
+    color: st.color ?? s.color,
+    palette: st.palette ?? s.palette,
+    mode: st.mode || s.mode,
+    region: st.region ?? s.region,
+    finished: [...server.finished, ...s.finished.filter(isSample)],
+    reading: server.reading,
+    libraries: server.libraries,
+  }
+}
+
+// 두 기기 기록 합치기: 같은 책이면 서버(원래 기기) 기록, 이 기기에만 있는 건 더함
+function mergeInto(s, server) {
+  const base = withServer(s, server)
+  const has = new Set(server.finished.map((f) => f.id))
+  const libCodes = new Set(server.libraries.map((l) => l.code))
+  return {
+    ...base,
+    finished: [...server.finished, ...s.finished.filter((f) => !has.has(f.id))].sort((a, b) => String(a.date).localeCompare(String(b.date))),
+    reading: { ...Object.fromEntries(Object.entries(s.reading).filter(([id]) => !has.has(id))), ...server.reading },
+    libraries: [...server.libraries, ...s.libraries.filter((l) => !libCodes.has(l.code))],
+  }
+}
+
+const serverShape = (server) => toSyncable({ ...server.settings, ...server }, isSample)
+
 function useServerSync(state, setState) {
   const synced = useRef(null) // 서버와 마지막으로 맞춘 모양 (null = 아직 연결 전)
   const account = useRef(null)
   const [retry, setRetry] = useState(0)
   const [off, setOff] = useState(USE_MOCK)
 
-  const pending = (on) => {
-    try {
-      on ? localStorage.setItem(PENDING_KEY, '1') : localStorage.removeItem(PENDING_KEY)
-    } catch {
-      /* 무시 */
-    }
+  // 서버 기록 받아오기 (못 올린 변경이 있으면 덮어쓰지 않고 차이만 올리게 둠)
+  const pull = async () => {
+    const server = await fetchMe(account.current)
+    synced.current = serverShape(server)
+    if (isPending()) setRetry((n) => n + 1)
+    else setState((s) => withServer(s, server))
   }
 
   // 1) 켤 때 한 번 (실패하면 retry가 바뀌며 다시)
@@ -138,25 +187,7 @@ function useServerSync(state, setState) {
           setRetry((n) => n + 1)
           return
         }
-        const server = await fetchMe(account.current)
-        if (stop) return
-        synced.current = toSyncable({ ...server.settings, ...server }, isSample)
-        if (localStorage.getItem(PENDING_KEY)) {
-          setRetry((n) => n + 1) // 못 올린 게 있음 → 이 기기 기록 기준으로 차이만 올림
-        } else {
-          // 서버 기록으로 맞춤 (설정은 서버에 없으면 이 기기 값 유지, 예시 기록은 이 기기 것 유지)
-          const st = server.settings
-          setState((s) => ({
-            ...s,
-            color: st.color ?? s.color,
-            palette: st.palette ?? s.palette,
-            mode: st.mode || s.mode,
-            region: st.region ?? s.region,
-            finished: [...server.finished, ...s.finished.filter(isSample)],
-            reading: server.reading,
-            libraries: server.libraries,
-          }))
-        }
+        if (!stop) await pull()
       } catch (e) {
         if (stop) return
         if (e instanceof SyncOff) return setOff(true)
@@ -171,6 +202,16 @@ function useServerSync(state, setState) {
       stop = true
     }
   }, [off, retry]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 다른 기기에서 바꾼 기록: 앱(탭)으로 다시 돌아오면 받아옴
+  useEffect(() => {
+    if (off) return
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && synced.current && account.current && !isPending()) pull().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [off]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 2) 바뀔 때마다 차이만 올림
   useEffect(() => {
@@ -191,6 +232,31 @@ function useServerSync(state, setState) {
     }, 800)
     return () => clearTimeout(timer)
   }, [state, retry, off])
+
+  // 3) 기기 연결
+  return {
+    available: !off,
+    // 이 기기 계정으로 연결 코드 만들기 → { code, expiresAt }
+    createCode: () => {
+      if (off || !account.current) return Promise.reject(new Error('not_ready'))
+      return createLinkCode(account.current)
+    },
+    // 다른 기기에서 만든 코드 입력: 그 계정으로 갈아타고 이 기기에만 있던 기록은 합쳐서 올림
+    // → 합친 뒤 다 읽은 책 수
+    claimCode: async (code) => {
+      if (off) throw new Error('not_ready')
+      const next = await claimLinkCode(code)
+      const server = await fetchMe(next)
+      const old = account.current
+      account.current = next
+      saveAccount(next)
+      synced.current = serverShape(server) // 서버 기준 차이 = 이 기기에만 있던 기록 → 2)에서 올라감
+      const merged = mergeInto(state, server)
+      setState(merged)
+      if (old && old.id !== next.id) deleteMe(old).catch(() => {}) // 이 기기가 쓰던 예전 계정은 정리
+      return merged.finished.filter((f) => !isSample(f)).length
+    },
+  }
 }
 
 export function useReading() {
