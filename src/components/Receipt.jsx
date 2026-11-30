@@ -1,7 +1,8 @@
 // 완독 영수증: 책을 다 읽고 기록하면 영수증 프린터처럼 위에서부터 출력됨
 // 테마와 상관없이 흰 종이 + 먹색 고정폭 글씨
 import { SpineBarcode } from './BookShelf.jsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { toBlob } from 'html-to-image'
 import { formatDate } from '../lib/utils.js'
 import { ShareIcon } from './Icons.jsx'
 
@@ -38,32 +39,44 @@ const two = (n) => String(n).padStart(2, '0')
 export function Receipt({ book, record, nthYear, total, onClose }) {
   const end = new Date(record.date)
   const printed = new Date()
-  const [copied, setCopied] = useState(false)
+  const paperRef = useRef(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  // 공유: 휴대폰은 공유 시트, 안 되는 곳(PC 등)은 글로 복사
+  const toast = (text) => {
+    setMsg(text)
+    setTimeout(() => setMsg(''), 1800)
+  }
+
+  // 공유: 영수증을 그림(PNG)으로 만들어서
+  // 휴대폰은 공유 창으로 그림을 보내고, 그림 공유가 안 되는 곳(PC 등)은 파일로 저장
   const share = async () => {
-    const text = [
-      `📚 ${book.title}${book.author ? ` · ${book.author}` : ''}`,
-      `${formatDate(record.startDate)} ~ ${formatDate(end)} (${days(record.startDate, end)}일)`,
-      record.review && `“${record.review}”`,
-      `READMAP ${end.getFullYear()}년 ${nthYear}번째 책`,
-    ]
-      .filter(Boolean)
-      .join('\n')
+    if (busy || !paperRef.current) return
+    setBusy(true)
     try {
-      if (navigator.share) return await navigator.share({ title: `${book.title} 완독`, text, url: location.origin })
-      await navigator.clipboard.writeText(`${text}\n${location.origin}`)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
-    } catch {
-      /* 공유 창을 닫은 경우 등은 무시 */
+      const blob = await toBlob(paperRef.current, { pixelRatio: 3, cacheBust: true, style: { filter: 'none' } } /* 그림자는 빼고 종이만 */)
+      const file = new File([blob], `readmap-${book.title}.png`, { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${book.title} 완독` })
+      } else {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = file.name
+        a.click()
+        URL.revokeObjectURL(a.href)
+        toast('영수증을 이미지로 저장했습니다.')
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') toast('이미지를 만들지 못했습니다.') // AbortError = 공유 창을 그냥 닫음
+    } finally {
+      setBusy(false)
     }
   }
 
   const stamp = `${printed.getFullYear()}.${two(printed.getMonth() + 1)}.${two(printed.getDate())} ${two(printed.getHours())}:${two(printed.getMinutes())}`
   return (
     <div className="receipt-bg" onClick={onClose}>
-      <div className="receipt-slot" onClick={(e) => e.stopPropagation()}>
+      <div className="receipt-slot" ref={paperRef} onClick={(e) => e.stopPropagation()}>
         <div className="receipt">
           <div className="rc-art-wrap">
             <StackArt />
@@ -78,7 +91,7 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
           <Row label={`${end.getFullYear()}년`} value={`${nthYear}번째 책`} />
           <Row label="지금까지" value={`${total}권`} />
           {(record.review || record.quote) && <p className="rc-line" />}
-          {record.review && <p className="rc-text">“{record.review}”</p>}
+          {record.review && <p className="rc-text rc-review">“{record.review}”</p>}
           {record.quote && <p className="rc-text rc-quote">{record.quote}</p>}
           <p className="rc-line" />
           <div className="rc-barcode">
@@ -91,11 +104,11 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
       </div>
       <div className="rc-actions" onClick={(e) => e.stopPropagation()}>
         <button className="btn rc-close" onClick={onClose}>닫기</button>
-        <button className="btn rc-share" onClick={share} aria-label="공유하기" title="공유하기">
+        <button className="btn rc-share" onClick={share} disabled={busy} aria-label="이미지로 공유하기" title="이미지로 공유하기">
           <ShareIcon size={20} />
         </button>
       </div>
-      {copied && <p className="rc-toast">기록을 복사했습니다.</p>}
+      {msg && <p className="rc-toast">{msg}</p>}
     </div>
   )
 }

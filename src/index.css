@@ -448,13 +448,13 @@ button.cal-cell { border: none; background: none; font: inherit; color: inherit;
 /* 완독 영수증: 영수증 프린터처럼 위에서부터 한 줄씩 툭툭 나옴 */
 .receipt-bg { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
   padding: 24px 16px; background: rgba(20, 18, 16, 0.6); overflow-y: auto; animation: rc-fade 0.2s ease; }
-.receipt-slot { overflow: hidden; padding-bottom: 12px; flex: none; }
+.receipt-slot { overflow: hidden; padding-bottom: 8px; flex: none; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.3)); }
 .receipt { --paper: #fbfaf6; width: 300px; padding: 22px 20px 28px; background: var(--paper); color: #1d1b19;
   font-family: 'Courier New', Consolas, ui-monospace, monospace; font-size: 12px; line-height: 1.5; letter-spacing: 0;
-  /* 아래 가장자리 톱니 */
-  -webkit-mask: radial-gradient(circle 5px at 50% 100%, transparent 98%, #000) bottom / 12px 100% repeat-x;
-  mask: radial-gradient(circle 5px at 50% 100%, transparent 98%, #000) bottom / 12px 100% repeat-x;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); animation: rc-print 1.4s steps(14, end) both; }
+  position: relative; animation: rc-print 1.4s steps(14, end) both; }
+/* 아래 가장자리: 종이 아래로 반원이 매달린 톱니 (마스크로 깎으면 아래에 흰 줄이 남아서 덧붙이는 방식) */
+.receipt::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 6px;
+  background: radial-gradient(circle at 50% 0, var(--paper) 5px, transparent 5.5px) 0 0 / 12px 6px repeat-x; }
 .receipt p { margin: 0; }
 .rc-art-wrap { display: flex; justify-content: center; margin-bottom: 4px; }
 .rc-art { display: block; }
@@ -465,6 +465,7 @@ button.cal-cell { border: none; background: none; font: inherit; color: inherit;
 .rc-row { display: flex; justify-content: space-between; gap: 12px; }
 .rc-row span:first-child { color: #6f6a63; }
 .rc-text { word-break: keep-all; white-space: pre-line; }
+.rc-review { text-align: center; }
 .rc-quote { margin-top: 6px !important; padding-left: 8px; border-left: 2px solid #1d1b19; }
 .rc-barcode { display: flex; justify-content: center; margin: 14px 0 4px; }
 .rc-barcode .spine-barcode { position: static; transform: none; opacity: 1; } /* 책등용 위치 지정 끄기 */
