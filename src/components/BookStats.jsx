@@ -1,5 +1,6 @@
 // 이 책을 빌린 사람들: 연령·성별 분포(나비 그래프), 대출 순위 배지, 키워드, 월별 대출 추이
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 const AGE_LABEL = { '60대이상': '60대~' }
 const ageLabel = (age) => AGE_LABEL[age] || age
@@ -77,7 +78,7 @@ function GenderAge({ rows, top }) {
 }
 
 // 키워드 알약: 가중치가 클수록 포인트 색을 진하게 (20~100%)
-// 진한 칸은 포인트 위 글자색, 연한 칸은 포인트 색 글자
+// 진한 칸은 포인트 위 글자색, 연한 칸은 포인트 색 글자. 누르면 그 키워드로 책 찾기
 function Keywords({ keywords }) {
   const weights = keywords.map((k) => k.weight)
   const [min, max] = [Math.min(...weights), Math.max(...weights)]
@@ -89,8 +90,9 @@ function Keywords({ keywords }) {
         {keywords.map((k) => {
           const t = level(k.weight)
           return (
-            <span
+            <Link
               key={k.word}
+              to={`/search?q=${encodeURIComponent(k.word)}&by=keyword`}
               className="keyword"
               style={{
                 background: `color-mix(in srgb, var(--point) ${Math.round(20 + t * 80)}%, transparent)`,
@@ -98,7 +100,7 @@ function Keywords({ keywords }) {
               }}
             >
               {k.word}
-            </span>
+            </Link>
           )
         })}
       </div>

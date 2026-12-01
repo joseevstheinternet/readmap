@@ -157,6 +157,18 @@ export async function searchBooks(keyword) {
   return rankByTitle(books, q)
 }
 
+// 키워드(주제어)로 찾기: 정보나루가 책마다 뽑아 둔 키워드에 걸리는 책을 대출 많은 순으로
+// 시리즈 다른 권은 한 권만
+export async function searchByKeyword(keyword) {
+  const q = keyword.trim()
+  if (USE_MOCK) {
+    await wait()
+    return mockBooks.filter((b) => [b.genre, ...b.tags].some((t) => t.includes(q)))
+  }
+  const r = await call('srchBooks', { keyword: q, pageSize: 40, sort: 'loan', order: 'desc' })
+  return uniqueBooks((r.docs || []).map((d) => toBook(d.doc)))
+}
+
 function dedupe(books) {
   const seen = new Set()
   return books.filter((b) => !seen.has(b.id) && seen.add(b.id))

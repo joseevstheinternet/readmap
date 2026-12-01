@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { searchBooks, searchLibraries, getRegions } from '../api/library.js'
+import { searchBooks, searchByKeyword, searchLibraries, getRegions } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
 import { StarButton, OpenBadge, SearchIcon, ArrowIcon } from '../components/Icons.jsx'
 import { useNow } from '../lib/useNow.js'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 import { Select } from '../components/Select.jsx'
+import { addRecent, clearRecent, loadRecent, removeRecent } from '../lib/recentSearch.js'
 
 const LIB_LIMIT = 50
 const TABS = [['book', '책'], ['lib', '도서관']]
@@ -27,47 +28,111 @@ export default function Search() {
   )
 }
 
+// 찾는 방법: 제목·저자 / 키워드 (책 상세 키워드를 누르면 by=keyword로 들어옴)
+const MODES = [['title', '제목·저자'], ['keyword', '키워드']]
+const HINT = { title: '예: 한강, 작별하지 않는다', keyword: '예: 위로, 여행, 우주, 성장' }
+
 function BookSearch({ params, setParams }) {
   const q = params.get('q') || ''
+  const by = params.get('by') === 'keyword' ? 'keyword' : 'title'
   const [result, setResult] = useState({ status: 'idle', items: [] })
+  const pane = usePaneClass(MODES, by) // 결과도 책/도서관 탭처럼 방향 따라 슉
+  const [recent, setRecent] = useState(loadRecent)
+  const [text, setText] = useState(q) // 입력칸 글자 (x 버튼 보이려고 직접 관리)
+  const inputRef = useRef(null)
+  useEffect(() => setText(q), [q])
 
   useEffect(() => {
     if (!q) return setResult({ status: 'idle', items: [] })
     let alive = true // 검색어 바뀌면 이전 응답 무시
     setResult({ status: 'loading', items: [] })
-    searchBooks(q)
+    setRecent(addRecent(q, by))
+    ;(by === 'keyword' ? searchByKeyword(q) : searchBooks(q))
       .then((items) => alive && setResult({ status: 'done', items }))
       .catch((e) => alive && setResult({ status: 'error', items: [], message: e.message }))
     return () => {
       alive = false
     }
-  }, [q])
+  }, [q, by])
+
+  const go = (value, mode) => setParams({ ...(value ? { q: value } : {}), ...(mode === 'keyword' ? { by: 'keyword' } : {}) })
 
   function onSubmit(e) {
     e.preventDefault()
-    const value = new FormData(e.currentTarget).get('q').trim()
-    setParams(value ? { q: value } : {})
+    go(new FormData(e.currentTarget).get('q').trim(), by)
   }
 
   return (
     <>
       <form onSubmit={onSubmit} className="searchbar">
-        <input name="q" defaultValue={q} key={q} placeholder="책 제목, 저자, 장르" autoFocus />
+        <div className="search-field">
+          <input ref={inputRef} name="q" value={text} onChange={(e) => setText(e.target.value)} placeholder={by === 'keyword' ? '키워드로 검색' : '책 제목, 저자로 검색'} autoFocus />
+          {/* 지우면 검색 전 화면(최근 검색어)으로 돌아가고 바로 다시 입력할 수 있게 */}
+          {text && (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label="검색어 지우기"
+              onClick={() => {
+                setText('')
+                go('', by)
+                inputRef.current?.focus()
+              }}
+            >
+              ×
+            </button>
+          )}
+        </div>
         <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
       </form>
+      {/* 방법을 바꾸면 같은 검색어로 바로 다시 찾음. 흰 바탕(thumb)이 고른 쪽으로 미끄러짐 */}
+      <div className="seg two search-mode" role="tablist" aria-label="찾는 방법">
+        <span className="seg-thumb" style={{ transform: by === 'keyword' ? 'translateX(100%)' : 'none' }} aria-hidden="true" />
+        {MODES.map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={by === key} className={by === key ? 'on' : ''} onClick={() => go(q, key)}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {result.status === 'idle' && <p className="muted">예: 한강, 소설, 우주, 위로</p>}
-      {result.status === 'loading' && <p className="muted">찾는 중…</p>}
-      {result.status === 'error' && <p className="error">{result.message}</p>}
-      {result.status === 'done' && (
-        <>
-          <p className="muted small">‘{q}’ 검색 결과 {result.items.length}권</p>
-          {result.items.length === 0 && <p className="empty">검색 결과가 없습니다. 다른 검색어를 입력해 주세요.</p>}
-          <div className="list">
-            {result.items.map((b) => <BookRow key={b.id} book={b} />)}
-          </div>
-        </>
-      )}
+      <div className={pane} key={by}>
+        {/* 검색 전: 최근 검색어가 있으면 그걸, 없으면 예시 */}
+        {result.status === 'idle' &&
+          (recent.length ? (
+            <div className="recent">
+              <div className="section-head">
+                <span className="muted small">최근 검색어</span>
+                <button type="button" className="text-btn" onClick={() => setRecent(clearRecent())}>모두 삭제</button>
+              </div>
+              <div className="recent-list">
+                {recent.map((r) => (
+                  <span key={`${r.by}:${r.q}`} className="recent-chip">
+                    <button type="button" onClick={() => go(r.q, r.by)}>
+                      {r.by === 'keyword' && <span className="recent-kw">#</span>}
+                      {r.q}
+                    </button>
+                    <button type="button" className="recent-x" aria-label={`${r.q} 삭제`} onClick={() => setRecent(removeRecent(r.q, r.by))}>×</button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="muted">{HINT[by]}</p>
+          ))}
+        {result.status === 'loading' && <p className="muted">찾는 중…</p>}
+        {result.status === 'error' && <p className="error">{result.message}</p>}
+        {result.status === 'done' && (
+          <>
+            <p className="muted small result-count">
+              {by === 'keyword' ? `키워드 ‘${q}’` : `‘${q}’`} 검색 결과 {result.items.length}권
+            </p>
+            {result.items.length === 0 && <p className="empty">검색 결과가 없습니다. 다른 검색어를 입력해 주세요.</p>}
+            <div className="list">
+              {result.items.map((b) => <BookRow key={b.id} book={b} />)}
+            </div>
+          </>
+        )}
+      </div>
     </>
   )
 }

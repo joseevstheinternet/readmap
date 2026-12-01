@@ -95,6 +95,10 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 /* min-width: 0 → 입력칸이 버튼 자리를 뺏지 않게. 16px 미만이면 아이폰이 확대해서 16px */
 .searchbar input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; font-size: 16px; line-height: 1.3; }
 .searchbar .btn { flex-shrink: 0; white-space: nowrap; padding: 8px 16px; }
+.search-field { position: relative; flex: 1; min-width: 0; display: flex; }
+.search-field input { width: 100%; padding-right: 38px !important; }
+.search-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: none; border-radius: 50%;
+  display: grid; place-items: center; padding: 0; background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--ink); font-size: 15px; line-height: 1; }
 
 .shelf { display: flex; gap: 12px; overflow-x: auto; padding: 10px 10px 12px; margin: -10px -10px -6px; scrollbar-width: none; } /* 스크롤 영역이 잘라 먹지 않게 표지 그림자만큼 여유 */
 .shelf-wrap { position: relative; }
@@ -153,8 +157,17 @@ img.cover { padding: 0; } /* 패딩은 이미지 없을 때 제목 글자용. �
 /* 목록 */
 .list { display: flex; flex-direction: column; gap: 4px; }
 .list.lib-cards { gap: 12px; } /* 도서관 카드 사이 */
-.book-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.book-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .book-row-body { display: flex; flex-direction: column; gap: 3px; }
+.book-row-body .tag { margin-top: 5px; } /* 지은이·출판사 줄과 띄움 */
+.list > .book-row:last-child { border-bottom: none; }
+.result-count { margin-bottom: -10px; }
+.recent { display: flex; flex-direction: column; gap: 10px; }
+.recent-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.recent-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--paper); border-radius: 99px; font-size: 13px; }
+.recent-chip button { border: none; background: none; color: var(--ink); padding: 6px 4px 6px 12px; font-size: inherit; }
+.recent-chip .recent-x { padding: 6px 10px 6px 4px; color: var(--muted); font-size: 15px; line-height: 1; }
+.recent-kw { color: var(--muted); margin-right: 1px; } /* 키워드로 찾은 건 # 표시 */ /* "검색 결과 N권"과 목록 사이 (묶음 간격 18px에서 줄임) */
 .book-title { font-weight: 700; }
 .tag { align-self: flex-start; font-size: 11px; background: var(--line); padding: 2px 8px; border-radius: 99px; }
 .reason { font-size: 12px; font-weight: 600; }
@@ -369,7 +382,17 @@ body, .tabbar, .card, .btn { transition: background-color 0.3s, color 0.3s, bord
 .stats-sub { display: flex; flex-direction: column; gap: 14px; } /* 소제목(키워드, 월별 대출)과 내용 사이 */
 .stats-sub h3 { margin: 0 !important; font-size: 14px !important; }
 .keywords { display: flex; flex-wrap: wrap; gap: 6px; }
-.keyword { padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.keyword { padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 500; line-height: 1.3; text-decoration: none; transition: transform 0.15s ease; }
+.keyword:active { transform: scale(0.94); }
+.seg.two { grid-template-columns: 1fr 1fr; }
+/* 미끄러지는 선택 바탕: 칸 하나 크기로 깔고 고른 쪽으로 이동 (버튼 자체 바탕은 끔) */
+.search-mode { position: relative; }
+.search-mode .seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; background: var(--paper);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.search-mode button { position: relative; transition: color 0.2s ease; }
+.search-mode button.on { background: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .search-mode .seg-thumb { transition: none; } }
+.search-mode { margin: -8px 0 -6px; background: color-mix(in srgb, var(--line) 60%, transparent); } /* 페이지 배경 위라 바탕을 살짝 깔아 구분, 위아래는 묶음 간격(18px)에서 줄임 */
 .trend { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 120px; align-items: end; }
 .trend-col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .trend-col i { display: flex; justify-content: center; width: 100%; max-width: 20px; background: var(--line); border-radius: 4px 4px 0 0;

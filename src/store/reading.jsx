@@ -291,6 +291,7 @@ function useServerSync(state, setState) {
       const acc = account.current || getAccount()
       if (!off && acc) await deleteMe(acc)
       forgetAccount()
+      localStorage.removeItem('readmap:recent-searches') // 최근 검색어도 같이
       pending(false)
       account.current = null
       synced.current = null
