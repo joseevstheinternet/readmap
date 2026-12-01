@@ -15,7 +15,7 @@ export function PalettePicker({ palette, color, onPick }) {
                 type="button"
                 className={`palette-chip ${palette === p.id && cur === c.bg.toLowerCase() ? 'on' : ''}`}
                 style={{ background: c.bg, color: c.text }}
-                onClick={() => onPick(c.bg, p.id)}
+                onClick={(e) => onPick(c.bg, p.id, e)}
                 title={c.name}
                 aria-label={`${p.name} ${c.name}`}
               >

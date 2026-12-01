@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toIsbn13 } from '../lib/isbn.js'
+import { haptic } from '../lib/haptics.js'
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' // 1x1 투명
 
@@ -22,6 +23,7 @@ export function BarcodeScanner({ onFound, onClose }) {
       if (!isbn || done) return false
       done = true
       navigator.vibrate?.(40)
+      haptic.success()
       onFound(isbn)
       return true
     }

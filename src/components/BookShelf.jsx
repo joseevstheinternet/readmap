@@ -6,7 +6,9 @@ import { useNavigate } from 'react-router-dom'
 import { hash } from '../lib/utils.js'
 import { PALETTES, bookColor } from '../lib/palettes.js'
 import { useCoverColors } from '../lib/coverColor.js'
+import { withCover } from '../lib/transition.js'
 
+const JUST_KEY = 'readmap:just-shelved'
 const COVER_W = 112 // 펼친 표지 너비
 const spineW = (b) => Math.max(16, Math.min(34, Math.round((b.pages || 300) / 14)))
 const bookH = (b) => 150 + (hash(b.id) % 5) * 7 // 150~178px
@@ -19,6 +21,9 @@ export function BookShelf({ books, palette = PALETTES[0], exclude, exportRef, bg
   const itemRefs = useRef([])
   const [active, setActive] = useState(books.length - 1) // 처음엔 가장 최근에 읽은 책
   const settleTimer = useRef(0)
+  // 방금 완독한 책은 책장에 위에서 툭 떨어지듯 꽂힘 (한 번만)
+  const [justId] = useState(() => { try { return sessionStorage.getItem(JUST_KEY) } catch { return null } })
+  useEffect(() => { try { sessionStorage.removeItem(JUST_KEY) } catch { /* 무시 */ } }, [])
 
   const colorOf = (b) => bookColor(b.id, coverColors[b.id], palette, exclude, hash)
 
@@ -75,7 +80,11 @@ export function BookShelf({ books, palette = PALETTES[0], exclude, exportRef, bg
   }
 
   const onPick = (i, b) => {
-    if (i === active) return navigate(`/book/${b.id}`)
+    if (i === active) {
+      // 펼친 표지가 책 상세 표지 자리로 날아감
+      const book = { id: b.id, title: b.title, author: b.author, publisher: b.publisher, cover: b.cover, pages: b.pages }
+      return withCover(itemRefs.current[i]?.querySelector('.shelf-cover'), () => navigate(`/book/${b.id}`, { state: { book } }))
+    }
     setActive(i)
     setTimeout(() => center(i), 20)
   }
@@ -97,13 +106,13 @@ export function BookShelf({ books, palette = PALETTES[0], exclude, exportRef, bg
                 key={b.id}
                 ref={(el) => (itemRefs.current[i] = el)}
                 type="button"
-                className={`shelf-book ${open ? 'open' : ''}`}
+                className={`shelf-book ${open ? 'open' : ''} ${b.id === justId ? 'just-shelved' : ''}`}
                 style={{
                   width: open ? COVER_W : spineW(b),
                   height: open ? 168 : bookH(b),
                   '--book-bg': c.bg,
                   '--book-text': c.text,
-                  animationDelay: `${Math.min(i, 20) * 40}ms`,
+                  animationDelay: b.id === justId ? '350ms' : `${Math.min(i, 20) * 40}ms`,
                 }}
                 onClick={() => onPick(i, b)}
                 aria-label={open ? `${b.title} 상세 보기` : `${b.title} 펼치기`}

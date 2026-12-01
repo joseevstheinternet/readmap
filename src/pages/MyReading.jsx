@@ -15,6 +15,9 @@ import { LoanItem } from '../components/Loan.jsx'
 import { useTheme } from '../lib/theme.js'
 import { Capacitor } from '@capacitor/core'
 import { SHOW_ALERT_TEST, testAlert } from '../lib/notify.js'
+import { Seg } from '../components/Seg.jsx'
+import { withCircle } from '../lib/transition.js'
+import { CountUp } from '../lib/useCountUp.js'
 import { applyIcon, canChangeIcon, currentIconKey, iconKey } from '../lib/appIcon.js'
 
 const filters = [
@@ -24,6 +27,7 @@ const filters = [
 ]
 
 const VIEWS = [['tower', '책장'], ['calendar', '캘린더']]
+const MODES = [['light', '라이트'], ['dark', '다크'], ['auto', '자동']]
 
 export default function MyReading() {
   const { state, setColor, setRegion, setMode, removeFinished, toggleLibrary, sync } = useReading()
@@ -81,19 +85,15 @@ export default function MyReading() {
         </section>
       ) : (
       <section className={`card tower-card ${pane}`} key="tower">
-        <div className="seg">
-          {filters.map((f) => (
-            <button key={f.key} className={filter === f.key ? 'on' : ''} onClick={() => setFilter(f.key)}>{f.label}</button>
-          ))}
-        </div>
+        <Seg options={filters.map((f) => [f.key, f.label])} value={filter} onChange={setFilter} label="기간" />
 
         {books.length > 0 ? (
           <>
             <BookShelf books={books} palette={palette} exclude={state.color} exportRef={towerRef} bg={theme.bg} ink={theme.point} muted={theme.muted} />
             <div className="stats">
-              <div><b>{books.length}</b><span>권</span></div>
-              <div><b>{totalPages.toLocaleString()}</b><span>페이지</span></div>
-              <div><b>{widthCm}</b><span>너비(cm)</span></div>
+              <div><b><CountUp value={books.length} /></b><span>권</span></div>
+              <div><b><CountUp value={totalPages} format={(v) => v.toLocaleString()} /></b><span>페이지</span></div>
+              <div><b><CountUp value={widthCm} decimals={1} /></b><span>너비(cm)</span></div>
             </div>
             <button className="btn full" onClick={() => exportSvgAsPng(towerRef.current, 'readmap-책장.png')}>
               이미지로 저장
@@ -109,16 +109,13 @@ export default function MyReading() {
 
       <section className="card">
         <h3>나의 색</h3>
-        <PalettePicker palette={palette.id} color={state.color} onPick={setColor} />
+        <PalettePicker palette={palette.id} color={state.color} onPick={(bg, id, e) => withCircle(e.clientX, e.clientY, () => setColor(bg, id))} />
         {canChangeIcon() && <IconApply paletteId={palette.id} color={state.color} />}
         <p className="muted small">선택한 세트는 앱 전체에 적용되며, 타인에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
-        <div className="seg">
-          {[['light', '라이트'], ['dark', '다크'], ['auto', '자동']].map(([key, label]) => (
-            <button key={key} className={(state.mode || 'auto') === key ? 'on' : ''} onClick={() => setMode(key)}>{label}</button>
-          ))}
-        </div>
+        {/* 색·모드를 바꾸면 누른 자리에서 새 테마가 원으로 퍼짐 */}
+        <Seg options={MODES} value={state.mode || 'auto'} onChange={(key, e) => withCircle(e.clientX, e.clientY, () => setMode(key))} label="화면 모드" />
         <p className="muted small">라이트 모드에서는 배경색, 다크 모드에서는 글자색으로 적용됩니다.</p>
       </section>
 

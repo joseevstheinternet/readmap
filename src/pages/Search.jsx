@@ -4,6 +4,7 @@ import { searchBooks, searchByKeyword, searchLibraries, getRegions, getTitlePool
 import { hasBareJamo, matchRank } from '../lib/hangul.js'
 import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
+import { Seg } from '../components/Seg.jsx'
 import { StarButton, OpenBadge, SearchIcon, ArrowIcon, BarcodeIcon } from '../components/Icons.jsx'
 import { BarcodeScanner } from '../components/BarcodeScanner.jsx'
 import { useNow } from '../lib/useNow.js'
@@ -141,14 +142,7 @@ function BookSearch({ params, setParams }) {
       {suggestions.length === 0 && (
       <>
       {/* 방법을 바꾸면 같은 검색어로 바로 다시 찾음. 흰 바탕(thumb)이 고른 쪽으로 미끄러짐 */}
-      <div className="seg two search-mode" role="tablist" aria-label="찾는 방법">
-        <span className="seg-thumb" style={{ transform: by === 'keyword' ? 'translateX(100%)' : 'none' }} aria-hidden="true" />
-        {MODES.map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={by === key} className={by === key ? 'on' : ''} onClick={() => go(q, key)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <Seg className="search-mode" options={MODES} value={by} onChange={(key) => go(q, key)} label="찾는 방법" />
 
       <div className={pane} key={by}>
         {/* 검색 전: 최근 검색어가 있으면 그걸, 없으면 예시 */}

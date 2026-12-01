@@ -1,6 +1,7 @@
 import { DetailSkeleton, LinesSkeleton } from '../components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { haptic } from '../lib/haptics.js'
 import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
@@ -19,7 +20,11 @@ export default function BookDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { state, addFinished, updateFinished, logPage, removeLog, setReadingStart, toggleLibrary, addLoan, removeBook } = useReading()
-  const [book, setBook] = useState(null)
+  const location = useLocation()
+  // 목록에서 넘겨받은 책 정보로 먼저 그리고 (표지 전환용), 불러오면 바꿈
+  const preview = location.state?.book?.id === id ? location.state.book : null
+  const [loaded, setLoaded] = useState({ id: null, book: null })
+  const book = (loaded.id === id && loaded.book) || preview
   const [libs, setLibs] = useState(null)
   const [recs, setRecs] = useState(null)
   const [stats, setStats] = useState(null)
@@ -33,7 +38,6 @@ export default function BookDetail() {
   const [receipt, setReceipt] = useState(null)
 
   useEffect(() => {
-    setBook(null)
     setRecs(null)
     setStats(null)
     setError(null)
@@ -41,7 +45,7 @@ export default function BookDetail() {
     setLogOpen(false)
     setLoanOpen(false)
     setFinishStart(null)
-    getBook(id).then(setBook).catch((e) => setError(e.message))
+    getBook(id).then((b) => setLoaded({ id, book: b })).catch((e) => setError(e.message))
     getRecommendations(id).then(setRecs).catch(() => setRecs([]))
     getBookStats(id).then(setStats).catch(() => setStats(null))
   }, [id])
@@ -108,6 +112,8 @@ export default function BookDetail() {
     if (mine) updateFinished(id, record)
     else {
       addFinished(book, record)
+      haptic.success()
+      try { sessionStorage.setItem('readmap:just-shelved', id) } catch { /* 없으면 책장 애니메이션만 생략 */ }
       const year = new Date(record.date).getFullYear()
       setReceipt({
         record,

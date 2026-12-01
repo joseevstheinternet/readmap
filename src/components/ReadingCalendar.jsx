@@ -1,7 +1,8 @@
 // 독서 캘린더: 완독한 날엔 표지, 읽은 기간엔 책 색 선, 반납 예정일엔 '반납' 표시
 // 책 색은 책장과 같은 팔레트 세트 색 (colorOf → { bg, text })
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { coverLinkProps } from './Book.jsx'
 import { toDay, formatDate, dueLabel } from '../lib/utils.js'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
@@ -21,6 +22,9 @@ const FALLBACK = (b) => ({ bg: b.coverColor || '#888', text: '#fff' })
 
 export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLBACK }) {
   const today = toDay()
+  const navigate = useNavigate()
+  // 표지 → 책 상세 표지 전환 (책장·목록과 같음)
+  const go = (book, selector) => coverLinkProps(navigate, book, selector)
   const [cursor, setCursor] = useState(() => {
     const d = new Date()
     return { year: d.getFullYear(), month: d.getMonth() }
@@ -45,9 +49,11 @@ export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLB
   }
 
   const [selected, setSelected] = useState(null) // 그날 기록 목록을 펼칠 날짜
+  const [slide, setSlide] = useState('') // 달을 넘긴 방향: 다음 달이면 오른쪽에서, 이전 달이면 왼쪽에서 들어옴
   const cells = buildMonth(cursor.year, cursor.month)
   const move = (step) => {
     setSelected(null)
+    setSlide(step > 0 ? 'from-right' : 'from-left')
     setCursor(({ year, month }) => {
       const d = new Date(year, month + step, 1)
       return { year: d.getFullYear(), month: d.getMonth() }
@@ -73,17 +79,21 @@ export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLB
     <div className="cal">
       <div className="cal-head">
         <button className="cal-nav" onClick={() => move(-1)} aria-label="이전 달">‹</button>
-        <div className="cal-title">
+        <div className={`cal-title cal-slide ${slide}`} key={`t-${monthPrefix}`}>
           <b>{cursor.year}년 {cursor.month + 1}월</b>
           <span className="muted small">{isThisMonth ? `이번 달 ${doneThisMonth}권` : `${doneThisMonth}권 완독`}</span>
         </div>
         <button className="cal-nav" onClick={() => move(1)} aria-label="다음 달">›</button>
       </div>
 
-      <div className="cal-grid">
+      <div className="cal-grid cal-weeks">
         {WEEK.map((w, i) => (
           <span key={w} className={`cal-week ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}`}>{w}</span>
         ))}
+      </div>
+
+      {/* 요일 줄은 그대로, 날짜만 넘긴 방향으로 슉 */}
+      <div className={`cal-grid cal-slide ${slide}`} key={monthPrefix}>
         {cells.map((day, i) => {
           if (!day) return <span key={i} className="cal-cell empty" />
           const ends = spans.filter((s) => s.done && s.to === day)
@@ -123,7 +133,7 @@ export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLB
           const cls = `cal-cell ${day === today ? 'today' : ''} ${cover ? 'has-cover' : ''} ${selected === day ? 'selected' : ''} ${ends.length > 1 ? 'multi' : ''}`
           // 그날 기록이 완독 책 하나뿐이면 바로 책 상세로, 여러 개면 아래에 목록을 펼침
           if (items.length === 1 && cover) {
-            return <Link key={day} to={`/book/${cover.id}`} className={cls} title={cover.title}>{cellBody}</Link>
+            return <Link key={day} {...go(cover, '.cal-cover')} className={cls} title={cover.title}>{cellBody}</Link>
           }
           if (items.length > 0) {
             // <button>은 브라우저마다 안쪽 여백·크기 계산이 달라서 표지가 덜 차는 문제가 있어 div로
@@ -149,7 +159,7 @@ export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLB
             {selectedItems.map((s) =>
               s.due ? (
                 <li key={s.key}>
-                  <Link to={`/book/${s.bookId}`}>
+                  <Link {...go({ ...s, id: s.bookId }, '.cal-day-cover')}>
                     {s.cover ? (
                       <img className="cal-day-cover" src={s.cover.replace(/^http:\/\//, 'https://')} alt="" referrerPolicy="no-referrer" />
                     ) : (
@@ -163,7 +173,7 @@ export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLB
                 </li>
               ) : (
               <li key={s.id}>
-                <Link to={`/book/${s.id}`}>
+                <Link {...go(s, '.cal-day-cover')}>
                   {s.cover ? (
                     <img className="cal-day-cover" src={s.cover.replace(/^http:\/\//, 'https://')} alt="" referrerPolicy="no-referrer" />
                   ) : (

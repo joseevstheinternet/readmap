@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { haptic } from '../lib/haptics.js'
 import { getOpenStatus } from '../lib/openStatus.js'
 
 // 모서리 둥근 별 (stroke-linejoin round로 꼭짓점을 굴림)
@@ -29,6 +30,7 @@ export function StarButton({ id, on, onClick }) {
       className={`star ${on ? 'on' : ''} ${anim}`}
       onClick={(e) => {
         lastToggle = { id, t: Date.now() }
+        haptic.tap()
         setAnim(on ? 'anim-off' : 'anim-on')
         onClick(e)
       }}

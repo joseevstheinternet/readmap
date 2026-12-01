@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, NavLink, Navigate, Link, useLocation, use
 import { Capacitor } from '@capacitor/core'
 import { App as NativeApp } from '@capacitor/app'
 import { syncLoanAlerts } from './lib/notify.js'
+import { haptic } from './lib/haptics.js'
 import { ReadingProvider, useReading } from './store/reading.jsx'
 import { PALETTES } from './lib/palettes.js'
 import { PalettePicker } from './components/PalettePicker.jsx'
@@ -178,9 +179,12 @@ function TabBar({ tabs }) {
     if (!d.moved && Math.abs(e.clientX - d.startX) < 8) return // 살짝 흔들린 건 누르기로
     if (!d.moved) {
       d.moved = true
+      d.snap = active
       navRef.current.setPointerCapture?.(d.id)
     }
-    setDragPos(posAt(e.clientX))
+    const p = posAt(e.clientX)
+    if (Math.round(p) !== d.snap) { d.snap = Math.round(p); haptic.tick() } // 칸을 넘어갈 때마다 톡
+    setDragPos(p)
   }
   const onPointerUp = (e) => {
     const d = drag.current

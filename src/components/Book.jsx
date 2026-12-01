@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { canTransition, withCover } from '../lib/transition.js'
 import { colorFromId } from '../lib/utils.js'
 
 // 표지 이미지가 없거나 불러오기에 실패하면 색 + 제목으로 대체
@@ -58,10 +59,27 @@ export function Shelf({ children }) {
   )
 }
 
+// 표지 누르면 책 상세로: 표지가 상세 표지 자리로 날아가고, 상세는 받아 둔 책 정보로 바로 그림
+// 책장·캘린더처럼 목록 안에서 쓸 땐 훅 대신 coverLinkProps(navigate, ...)
+const previewOf = (b) => ({ id: b.id, title: b.title, author: b.author, publisher: b.publisher, cover: b.cover, coverColor: b.coverColor, pages: b.pages })
+
+export function coverLinkProps(navigate, book, selector = '.cover') {
+  const to = `/book/${book.id}`
+  const state = { book: previewOf(book) }
+  const onClick = (e) => {
+    if (!canTransition() || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    withCover(e.currentTarget.querySelector(selector), () => navigate(to, { state }))
+  }
+  return { to, state, onClick }
+}
+
+const useCoverLink = (book) => coverLinkProps(useNavigate(), book)
+
 // 가로 스크롤 선반 아이템
 export function ShelfItem({ book, rank }) {
   return (
-    <Link to={`/book/${book.id}`} className="shelf-item">
+    <Link {...useCoverLink(book)} className="shelf-item">
       <BookCover book={book} />
       {rank && <span className="rank"><span>{rank}</span></span>}
       <p className="shelf-title">{book.title}</p>
@@ -73,7 +91,7 @@ export function ShelfItem({ book, rank }) {
 // 세로 목록 한 줄 (검색 결과 등)
 export function BookRow({ book, children }) {
   return (
-    <Link to={`/book/${book.id}`} className="book-row">
+    <Link {...useCoverLink(book)} className="book-row">
       <BookCover book={book} size="sm" />
       <div className="book-row-body">
         <p className="book-title">{book.title}</p>
