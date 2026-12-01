@@ -285,8 +285,6 @@ blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); b
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
 .stats b { font-size: 20px; display: block; }
 .stats span { font-size: 12px; color: var(--muted); }
-.color-row { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
-.color-row input:not([type='color']) { width: 100px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-family: ui-monospace, monospace; }
 .color-dot { position: relative; cursor: pointer; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--line); transition: transform 0.15s; }
 .color-dot:hover { transform: scale(1.08); }
 .color-dot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: none; padding: 0; }

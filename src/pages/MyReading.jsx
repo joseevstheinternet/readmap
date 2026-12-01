@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReading, isSample } from '../store/reading.jsx'
 import { getPopularBooks, USE_MOCK } from '../api/library.js'
@@ -32,13 +32,10 @@ export default function MyReading() {
   const [filter, setFilter] = useState('all')
   const [view, setView] = useState('tower') // 'tower' | 'calendar'
   const pane = usePaneClass(VIEWS, view)
-  const [hex, setHex] = useState(state.color || '')
   const towerRef = useRef(null)
   // 읽는 중: 최근에 기록한 순 (대출로 들어와서 쪽수 기록이 아직 없으면 시작일 기준)
   const lastTouch = (r) => r.logs?.[0]?.date || r.startDate || ''
   const reading = Object.values(state.reading || {}).sort((x, y) => lastTouch(y).localeCompare(lastTouch(x)))
-
-  useEffect(() => setHex(state.color || ''), [state.color])
 
   // 목록 색 막대도 책장과 같은 세트 색으로
   const palette = findPalette(state.palette, state.color)
@@ -56,11 +53,6 @@ export default function MyReading() {
   const totalPages = books.reduce((sum, b) => sum + (b.pages || 0), 0)
   const widthCm = (totalPages * 0.0065).toFixed(1) // 책장에서 차지하는 너비, 한 쪽 ≈ 0.065mm 기준 어림값
 
-  function saveHex(e) {
-    e.preventDefault()
-    if (/^#[0-9a-fA-F]{6}$/.test(hex)) setColor(hex.toLowerCase())
-    else setHex(state.color || '')
-  }
 
   // 반납 전인 대출, 반납일 가까운 순
   const loans = (state.loans || []).filter((l) => !l.returnedDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
@@ -124,14 +116,8 @@ export default function MyReading() {
 
       <section className="card">
         <h3>나의 색</h3>
-        <form onSubmit={saveHex} className="color-row">
-          <label className="dot big color-dot" style={{ background: state.color }} title="눌러서 색 바꾸기">
-            <input type="color" value={state.color || '#000000'} onChange={(e) => setColor(e.target.value)} aria-label="색 고르기" />
-          </label>
-          <input value={hex} onChange={(e) => setHex(e.target.value)} onBlur={saveHex} maxLength={7} spellCheck={false} />
-        </form>
         <PalettePicker palette={palette.id} color={state.color} onPick={setColor} />
-        <p className="muted small">세트에서 고르거나 코드를 입력해 변경할 수 있습니다.<br />선택한 색은 앱 전체에, 세트는 책장에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
+        <p className="muted small">선택한 색은 앱 전체에, 세트는 책장에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
         <div className="seg">

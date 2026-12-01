@@ -3,6 +3,9 @@
 import { SpineBarcode } from './BookShelf.jsx'
 import { useRef, useState } from 'react'
 import { toBlob } from 'html-to-image'
+import { Capacitor } from '@capacitor/core'
+import { Filesystem, Directory } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
 import { formatDate } from '../lib/utils.js'
 import { ShareIcon } from './Icons.jsx'
 
@@ -56,7 +59,11 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
     try {
       const blob = await toBlob(paperRef.current, { pixelRatio: 3, cacheBust: true, style: { filter: 'none' } } /* 그림자는 빼고 종이만 */)
       const file = new File([blob], `readmap-${book.title}.png`, { type: 'image/png' })
-      if (navigator.canShare?.({ files: [file] })) {
+      if (Capacitor.isNativePlatform()) {
+        // 앱 WebView에는 웹 공유가 없어서 임시 폴더에 그림을 저장하고 기기 공유 창으로 보냄
+        const saved = await Filesystem.writeFile({ path: 'readmap-receipt.png', data: await toBase64(blob), directory: Directory.Cache })
+        await Share.share({ title: `${book.title} 완독`, files: [saved.uri] })
+      } else if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: `${book.title} 완독` })
       } else {
         const a = document.createElement('a')
@@ -67,7 +74,8 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
         toast('영수증을 이미지로 저장했습니다.')
       }
     } catch (e) {
-      if (e?.name !== 'AbortError') toast('이미지를 만들지 못했습니다.') // AbortError = 공유 창을 그냥 닫음
+      // AbortError(웹) / canceled(앱) = 공유 창을 그냥 닫음
+      if (e?.name !== 'AbortError' && !/cancel/i.test(e?.message || '')) toast('이미지를 만들지 못했습니다.')
     } finally {
       setBusy(false)
     }
@@ -111,4 +119,14 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
       {msg && <p className="rc-toast">{msg}</p>}
     </div>
   )
+}
+
+// Blob → base64 (data: 앞부분 뺀 것, Filesystem.writeFile용)
+function toBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result).split(',')[1])
+    r.onerror = reject
+    r.readAsDataURL(blob)
+  })
 }

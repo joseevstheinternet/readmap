@@ -1,5 +1,8 @@
-import { useState } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Navigate, Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
+import { Capacitor } from '@capacitor/core'
+import { App as NativeApp } from '@capacitor/app'
+import { syncLoanAlerts } from './lib/notify.js'
 import { ReadingProvider, useReading } from './store/reading.jsx'
 import { PALETTES } from './lib/palettes.js'
 import { PalettePicker } from './components/PalettePicker.jsx'
@@ -36,6 +39,11 @@ export default function App() {
 function Shell() {
   const { state } = useReading()
   useApplyTheme()
+  useBackButton()
+  // 대출이 바뀔 때마다 반납 알림을 다시 잡음 (앱에서만)
+  useEffect(() => {
+    syncLoanAlerts(state.loans)
+  }, [state.loans])
   return (
     <div className="app">
       {USE_MOCK && <div className="mock-banner">예시 데이터 모드</div>}
@@ -64,6 +72,24 @@ function Shell() {
       {!state.color && <ColorOnboarding />}
     </div>
   )
+}
+
+// 안드로이드 뒤로가기: 홈이 아니면 이전 화면, 홈이면 앱 종료
+// (안 막으면 어느 화면에서든 앱이 바로 꺼짐)
+function useBackButton() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    const sub = NativeApp.addListener('backButton', () => {
+      if (pathname === '/') NativeApp.exitApp()
+      else if (window.history.state?.idx > 0) navigate(-1) // 앱 안에서 이동한 기록이 있을 때만 뒤로
+      else navigate('/', { replace: true })
+    })
+    return () => {
+      sub.then((s) => s.remove())
+    }
+  }, [pathname, navigate])
 }
 
 // 첫 방문 시 색 선택 (가입 대체, rlog 스타일 익명 정체성)
