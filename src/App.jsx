@@ -64,14 +64,7 @@ function Shell() {
           <Route path="/privacy" element={<Privacy />} />
         </Routes>
       </main>
-      <nav className="tabbar">
-        {/* 아이콘만, 이름은 스크린리더용. 고른 탭은 아이콘을 다시 그리며 톡 튐 (key로 애니메이션 재시작) */}
-        {tabs.map(({ to, label, Icon, end }) => (
-          <NavLink key={to} to={to} end={end} aria-label={label} title={label} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>
-            {({ isActive }) => <Icon key={isActive ? 'on' : 'off'} />}
-          </NavLink>
-        ))}
-      </nav>
+      <TabBar tabs={tabs} />
       {exitHint && <div className="app-toast" role="status">한 번 더 누르면 종료됩니다</div>}
       {!state.color && pathname !== '/privacy' && <ColorOnboarding />} {/* 방침은 스토어 심사용 주소라 색 고르기 없이 바로 */}
     </div>
@@ -144,5 +137,86 @@ function ColorOnboarding() {
         </button>
       </div>
     </div>
+  )
+}
+
+// 하단 탭바: 떠 있는 유리 알약 + 고른 탭 뒤 바탕(thumb)
+// 누르면 바탕이 스프링처럼 늘어났다 미끄러져 가고, 바탕을 끌면 손가락을 따라오다 놓은 자리 가까운 탭으로 감
+// 아이콘만, 이름은 스크린리더용. 고른 탭은 아이콘을 다시 그리며 톡 튐 (key로 애니메이션 재시작)
+function TabBar({ tabs }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const navRef = useRef(null)
+  const drag = useRef(null) // { startX, moved }
+  const [dragPos, setDragPos] = useState(null) // 끄는 중 바탕 위치 (0 ~ 탭 수-1, 소수)
+  const [moving, setMoving] = useState(false)
+  const active = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname.startsWith(t.to)))
+  const prev = useRef(active)
+
+  // 탭이 바뀌면 한 번 '출렁' (늘어났다 돌아오며 가장자리 무지개)
+  useEffect(() => {
+    if (prev.current === active || active < 0 || prev.current < 0) return void (prev.current = active)
+    prev.current = active
+    setMoving(true)
+    const t = setTimeout(() => setMoving(false), 480)
+    return () => clearTimeout(t)
+  }, [active])
+
+  // 손가락 x → 바탕 위치 (칸 가운데 기준)
+  const posAt = (x) => {
+    const r = navRef.current.getBoundingClientRect()
+    const cell = (r.width - 12) / tabs.length
+    return Math.min(tabs.length - 1, Math.max(0, (x - r.left - 6) / cell - 0.5))
+  }
+
+  const onPointerDown = (e) => {
+    drag.current = { startX: e.clientX, moved: false, id: e.pointerId }
+  }
+  const onPointerMove = (e) => {
+    const d = drag.current
+    if (!d) return
+    if (!d.moved && Math.abs(e.clientX - d.startX) < 8) return // 살짝 흔들린 건 누르기로
+    if (!d.moved) {
+      d.moved = true
+      navRef.current.setPointerCapture?.(d.id)
+    }
+    setDragPos(posAt(e.clientX))
+  }
+  const onPointerUp = (e) => {
+    const d = drag.current
+    drag.current = null
+    if (!d?.moved) return
+    const to = tabs[Math.round(posAt(e.clientX))]
+    setDragPos(null)
+    if (to && to.to !== pathname) navigate(to.to)
+  }
+  // 끌고 나서 손을 뗄 때 생기는 click은 무시 (놓은 자리 탭으로 이미 이동함)
+  const onClickCapture = (e) => {
+    if (dragPos !== null || drag.current?.moved) e.preventDefault()
+  }
+
+  const pos = dragPos ?? active
+  const thumbClass = ['tab-thumb', dragPos !== null && 'dragging', moving && 'moving', active < 0 && dragPos === null && 'hidden'].filter(Boolean).join(' ')
+
+  return (
+    <nav
+      ref={navRef}
+      className="tabbar"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => ((drag.current = null), setDragPos(null))}
+      onClickCapture={onClickCapture}
+      style={{ '--tabs': tabs.length }}
+    >
+      <span className={thumbClass} style={{ transform: `translateX(${Math.max(0, pos) * 100}%)` }} aria-hidden="true">
+        <span className="tab-thumb-glass" />
+      </span>
+      {tabs.map(({ to, label, Icon, end }) => (
+        <NavLink key={to} to={to} end={end} aria-label={label} title={label} draggable={false} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>
+          {({ isActive }) => <Icon key={isActive ? 'on' : 'off'} />}
+        </NavLink>
+      ))}
+    </nav>
   )
 }
