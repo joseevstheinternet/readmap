@@ -162,6 +162,18 @@ img.cover { padding: 0; } /* 패딩은 이미지 없을 때 제목 글자용. �
 .book-row-body .tag { margin-top: 5px; } /* 지은이·출판사 줄과 띄움 */
 .list > .book-row:last-child { border-bottom: none; }
 .result-count { margin-bottom: -10px; }
+/* 불러오는 중 뼈대 */
+.sk { display: block; background: color-mix(in srgb, var(--line) 75%, transparent); border-radius: 6px; animation: sk-pulse 1.2s ease-in-out infinite; }
+.sk.cover-sm, .sk.cover-md, .sk.cover-lg { padding: 0; border-radius: 6px; }
+.sk-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.sk-shelf { overflow: hidden; }
+.sk-shelf .shelf-item { gap: 8px; }
+.sk-detail { display: flex; flex-direction: column; gap: 18px; }
+.sk-back { width: 48px; height: 14px; }
+@keyframes sk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+.empty p { margin: 0; }
+.empty p + p { margin-top: 4px; }
 .recent { display: flex; flex-direction: column; gap: 10px; }
 .recent-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .recent-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--paper); border-radius: 99px; font-size: 13px; }

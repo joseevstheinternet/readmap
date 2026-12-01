@@ -69,6 +69,12 @@ export const SCHEMA = [
     user_id TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
+  // 연결 코드 입력 실패 횟수 (무작위로 계속 넣어 보는 것 막기). IP는 해시로만
+  `CREATE TABLE IF NOT EXISTS link_attempts (
+    ip_hash TEXT PRIMARY KEY,
+    fails INTEGER NOT NULL,
+    window_start TEXT NOT NULL
+  )`,
   // 기기 연결 코드: 10분 동안 한 번만 쓸 수 있음
   `CREATE TABLE IF NOT EXISTS link_codes (
     code TEXT PRIMARY KEY,

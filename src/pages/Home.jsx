@@ -1,3 +1,4 @@
+import { LinesSkeleton, ShelfSkeleton } from '../components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getPopularBooks, getRegions, getRegionGenres, getRecommendations, USE_MOCK } from '../api/library.js'
@@ -87,10 +88,12 @@ export default function Home() {
           {!USE_MOCK && <span className="muted small">최근 7일</span>}
         </div>
         {error && <p className="error">{error}</p>}
-        {!popular && !error && <p className="muted">불러오는 중…</p>}
-        <Shelf>
-          {popular?.slice(0, 10).map((b, i) => <ShelfItem key={b.id} book={b} rank={i + 1} />)}
-        </Shelf>
+        {!popular && !error && <ShelfSkeleton />}
+        {popular && (
+          <Shelf>
+            {popular.slice(0, 10).map((b, i) => <ShelfItem key={b.id} book={b} rank={i + 1} />)}
+          </Shelf>
+        )}
       </section>
 
       <section>
@@ -114,7 +117,7 @@ export default function Home() {
           {region && (
             <div className="card region-card">
               <p className="muted small">{region.name}에서 많이 빌린 장르</p>
-              {!genres && <p className="muted small">불러오는 중…</p>}
+              {!genres && <LinesSkeleton lines={4} />}
               {genres?.top.length === 0 && <p className="muted small">데이터 없음</p>}
               {genres?.top.map(([genre, pct], i) => (
                 <div key={genre} className="bar-row">

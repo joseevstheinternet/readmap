@@ -8,6 +8,7 @@ import { useNow } from '../lib/useNow.js'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 import { Select } from '../components/Select.jsx'
 import { addRecent, clearRecent, loadRecent, removeRecent } from '../lib/recentSearch.js'
+import { LinesSkeleton, RowSkeleton } from '../components/Skeleton.jsx'
 
 const LIB_LIMIT = 50
 const TABS = [['book', '책'], ['lib', '도서관']]
@@ -119,14 +120,19 @@ function BookSearch({ params, setParams }) {
           ) : (
             <p className="muted">{HINT[by]}</p>
           ))}
-        {result.status === 'loading' && <p className="muted">찾는 중…</p>}
+        {result.status === 'loading' && <RowSkeleton />}
         {result.status === 'error' && <p className="error">{result.message}</p>}
         {result.status === 'done' && (
           <>
             <p className="muted small result-count">
               {by === 'keyword' ? `키워드 ‘${q}’` : `‘${q}’`} 검색 결과 {result.items.length}권
             </p>
-            {result.items.length === 0 && <p className="empty">검색 결과가 없습니다. 다른 검색어를 입력해 주세요.</p>}
+            {result.items.length === 0 && (
+              <div className="empty">
+                <p>검색 결과가 없습니다.</p>
+                <p className="muted small">{by === 'keyword' ? '다른 키워드로 찾거나 제목·저자로 바꿔 보세요.' : '띄어쓰기를 바꾸거나 키워드로 찾아 보세요.'}</p>
+              </div>
+            )}
             <div className="list">
               {result.items.map((b) => <BookRow key={b.id} book={b} />)}
             </div>
@@ -180,7 +186,7 @@ function LibrarySearch({ params, setParams }) {
         <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
       </form>
 
-      {result.status === 'loading' && <p className="muted">찾는 중…</p>}
+      {result.status === 'loading' && <LinesSkeleton lines={4} />}
       {result.status === 'error' && <p className="error">{result.message}</p>}
       {result.status === 'done' && (
         <>
@@ -188,7 +194,12 @@ function LibrarySearch({ params, setParams }) {
             {q ? `‘${q}’ ` : ''}도서관 {result.items.length}곳
             {result.items.length > LIB_LIMIT && ` 중 상위 ${LIB_LIMIT}곳 표시`}
           </p>
-          {result.items.length === 0 && <p className="empty">검색 결과가 없습니다.</p>}
+          {result.items.length === 0 && (
+            <div className="empty">
+              <p>조건에 맞는 도서관이 없습니다.</p>
+              <p className="muted small">지역을 바꾸거나 이름의 일부만 입력해 보세요.</p>
+            </div>
+          )}
           <div className="list lib-cards">
             {result.items.slice(0, LIB_LIMIT).map((lib) => {
               const saved = state.libraries.some((l) => l.code === lib.code)

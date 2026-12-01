@@ -1,3 +1,4 @@
+import { DetailSkeleton, LinesSkeleton } from '../components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats } from '../api/library.js'
@@ -71,7 +72,7 @@ export default function BookDetail() {
         <p className="error">{error}</p>
       </>
     )
-  if (!book) return <p className="muted">불러오는 중…</p>
+  if (!book) return <DetailSkeleton />
 
   const mine = state.finished.find((f) => f.id === id)
   const reading = state.reading[id]
@@ -234,7 +235,7 @@ export default function BookDetail() {
       <section>
         <h2>사람들의 기록</h2>
         {reviews.length === 0 ? (
-          <p className="muted small">아직 기록이 없습니다.</p>
+          <p className="muted small">아직 남겨진 기록이 없습니다. 이 책을 다 읽고 한줄평을 남기면 여기에 함께 보입니다.</p>
         ) : (
           <ul className="reviews">
             {reviews.map((r, i) => <ReviewItem key={r.mine ? 'me' : i} r={r} />)}
@@ -248,7 +249,7 @@ export default function BookDetail() {
           <Link className="text-btn" to="/me">{regionLabel(state.region || { sido: '11' })} 기준 · 변경</Link>
         </div>
         <div className="card">
-          {!libs && <p className="muted small">소장 도서관 찾는 중…</p>}
+          {!libs && <LinesSkeleton lines={3} />}
           {libs && saved.length > 0 && (
             <>
               <p className="lib-group">자주 가는 도서관</p>

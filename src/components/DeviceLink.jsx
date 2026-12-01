@@ -47,7 +47,15 @@ export function DeviceLink() {
       setInput('')
       setMode(null)
     } catch (err) {
-      setMsg({ ok: false, text: err.status === 400 ? '코드가 맞지 않거나 시간이 지났습니다.' : '연결하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
+      setMsg({
+        ok: false,
+        text:
+          err.status === 429 // 서버가 막음: 10분에 10번 넘게 틀림
+            ? '코드를 여러 번 잘못 입력했습니다. 10분 뒤 다시 시도해 주세요.'
+            : err.status === 400
+              ? '코드가 맞지 않거나 시간이 지났습니다.'
+              : '연결하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      })
     } finally {
       setBusy(false)
     }

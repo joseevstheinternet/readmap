@@ -41,6 +41,9 @@ async function auth(request, db) {
 
 // 연결 코드: 헷갈리는 글자(0/O, 1/I/L) 뺀 31자 중 6자리 → 약 8억 9천만 가지, 10분 지나면 못 씀
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+// 코드 입력은 IP마다 10분에 10번까지 틀릴 수 있음 → 넘으면 10분 동안 막음 (429)
+const CLAIM_LIMIT = 10
+const CLAIM_WINDOW_MS = 10 * 60 * 1000
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join('')
 
 // 글자 길이 제한 (이상한 값이 대량으로 들어오는 것 막기)
@@ -186,6 +189,14 @@ export async function onRequest({ request, env, params }) {
 
   // 코드로 연결 (새 기기는 아직 이 계정 토큰이 없으니 인증 없이)
   if (method === 'POST' && path === 'link/claim') {
+    const ipHash = await sha256(`link:${request.headers.get('cf-connecting-ip') || 'unknown'}`)
+    const since = new Date(Date.now() - CLAIM_WINDOW_MS).toISOString()
+    const tries = await db.prepare('SELECT fails, window_start FROM link_attempts WHERE ip_hash = ?').bind(ipHash).first()
+    const live = tries && tries.window_start > since // 10분 안의 기록만 셈
+    if (live && tries.fails >= CLAIM_LIMIT) {
+      const retryAfter = Math.ceil((new Date(tries.window_start).getTime() + CLAIM_WINDOW_MS - Date.now()) / 1000)
+      return json({ error: 'too_many', retryAfter }, 429)
+    }
     let code = ''
     try {
       code = String((await request.json()).code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -194,10 +205,23 @@ export async function onRequest({ request, env, params }) {
     }
     const t = now()
     const row = code.length === 6 && (await db.prepare('SELECT user_id FROM link_codes WHERE code = ? AND expires_at > ?').bind(code, t).first())
-    if (!row) return json({ error: 'invalid_code' }, 400)
+    if (!row) {
+      // 틀림: 10분 창 안이면 +1, 창이 지났으면 새로 1부터
+      await db
+        .prepare(
+          `INSERT INTO link_attempts (ip_hash, fails, window_start) VALUES (?1, 1, ?2)
+           ON CONFLICT(ip_hash) DO UPDATE SET
+             fails = CASE WHEN window_start > ?3 THEN fails + 1 ELSE 1 END,
+             window_start = CASE WHEN window_start > ?3 THEN window_start ELSE ?2 END`
+        )
+        .bind(ipHash, t, since)
+        .run()
+      return json({ error: 'invalid_code' }, 400)
+    }
     const token = randomHex(32)
     await db.batch([
       db.prepare('DELETE FROM link_codes WHERE code = ?').bind(code), // 한 번 쓰면 끝
+      db.prepare('DELETE FROM link_attempts WHERE ip_hash = ?').bind(ipHash), // 맞히면 실패 횟수 초기화
       db.prepare('INSERT INTO devices (token_hash, user_id, created_at) VALUES (?, ?, ?)').bind(await sha256(token), row.user_id, t),
     ])
     return json({ id: row.user_id, token })

@@ -111,7 +111,7 @@ export default function MyReading() {
         ) : (
           <div className="empty">
             <p>아직 쌓인 책이 없습니다.</p>
-            <p className="muted small">책 상세에서 ‘완독’을 누르면 책장에 꽂힙니다.</p>
+            <p className="muted small">책 상세에서 기록 → ‘다 읽었어요’로 완독하면 책장에 꽂힙니다.</p>
             {state.finished.length === 0 && (
               <button className="btn" onClick={loadSample}>샘플로 미리보기</button>
             )}
@@ -157,7 +157,7 @@ export default function MyReading() {
           <h2>다 읽은 책</h2>
           {hasSample && <button className="text-btn" onClick={clearSample}>샘플 지우기</button>}
         </div>
-        {state.finished.length === 0 && <p className="muted small">완독한 책이 없습니다.</p>}
+        {state.finished.length === 0 && <p className="muted small">아직 완독한 책이 없습니다. 다 읽은 책은 여기에 모입니다.</p>}
         <ul className="finished">
           {[...state.finished].reverse().map((b) => (
             <li key={b.id}>
