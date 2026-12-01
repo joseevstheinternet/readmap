@@ -39,7 +39,6 @@ export function ShelfSkeleton({ count = 4 }) {
 export function DetailSkeleton() {
   return (
     <div className="sk-detail" aria-busy="true" aria-label="불러오는 중">
-      <span className="sk sk-back" />
       <div className="detail-hero">
         <span className="sk cover-lg" />
         <div className="sk-body">

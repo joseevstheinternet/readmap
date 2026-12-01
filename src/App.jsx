@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { App as NativeApp } from '@capacitor/app'
 import { syncLoanAlerts } from './lib/notify.js'
@@ -144,15 +144,41 @@ function ColorOnboarding() {
 // 하단 탭바: 떠 있는 유리 알약 + 고른 탭 뒤 바탕(thumb)
 // 누르면 바탕이 스프링처럼 늘어났다 미끄러져 가고, 바탕을 끌면 손가락을 따라오다 놓은 자리 가까운 탭으로 감
 // 아이콘만, 이름은 스크린리더용. 고른 탭은 아이콘을 다시 그리며 톡 튐 (key로 애니메이션 재시작)
+const TAB_FROM_KEY = 'readmap:tab-from'
+
 function TabBar({ tabs }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const navRef = useRef(null)
   const drag = useRef(null) // { startX, moved }
   const [dragPos, setDragPos] = useState(null) // 끄는 중 바탕 위치 (0 ~ 탭 수-1, 소수)
   const [moving, setMoving] = useState(false)
-  const active = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname.startsWith(t.to)))
+  const here = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname.startsWith(t.to)))
+  // 책 상세처럼 탭이 아닌 화면에선 들어온 탭을 그대로 켜 둠 (새로고침해도 유지)
+  const [from, setFrom] = useState(() => {
+    try { return Number(sessionStorage.getItem(TAB_FROM_KEY) ?? -1) } catch { return -1 }
+  })
+  const lastAt = useRef({}) // 탭마다 마지막으로 있던 주소 + 방문 기록 위치
+  useEffect(() => {
+    if (here < 0) return
+    lastAt.current[here] = { url: pathname + search, idx: window.history.state?.idx }
+    setFrom(here)
+    try { sessionStorage.setItem(TAB_FROM_KEY, here) } catch { /* 무시 */ }
+  }, [here, pathname, search])
+  const active = here >= 0 ? here : from
   const prev = useRef(active)
+
+  // 탭 이동. 상세에서 켜져 있는 (들어온) 탭을 누르면 뒤로 가기처럼 그 탭의 마지막 화면으로 돌아감 (검색어·결과 유지)
+  const goTab = (i) => {
+    const tab = tabs[i]
+    if (!tab) return
+    if (here < 0 && i === active) {
+      const last = lastAt.current[i]
+      const delta = last?.idx != null && window.history.state?.idx != null ? last.idx - window.history.state.idx : 0
+      return delta < 0 ? navigate(delta) : navigate(last?.url || tab.to)
+    }
+    if (i !== here || pathname + search !== tab.to) navigate(tab.to)
+  }
 
   // 탭이 바뀌면 한 번 '출렁' (늘어났다 돌아오며 가장자리 무지개)
   useEffect(() => {
@@ -190,9 +216,8 @@ function TabBar({ tabs }) {
     const d = drag.current
     drag.current = null
     if (!d?.moved) return
-    const to = tabs[Math.round(posAt(e.clientX))]
     setDragPos(null)
-    if (to && to.to !== pathname) navigate(to.to)
+    goTab(Math.round(posAt(e.clientX)))
   }
   // 끌고 나서 손을 뗄 때 생기는 click은 무시 (놓은 자리 탭으로 이미 이동함)
   const onClickCapture = (e) => {
@@ -216,10 +241,15 @@ function TabBar({ tabs }) {
       <span className={thumbClass} style={{ transform: `translateX(${Math.max(0, pos) * 100}%)` }} aria-hidden="true">
         <span className="tab-thumb-glass" />
       </span>
-      {tabs.map(({ to, label, Icon, end }) => (
-        <NavLink key={to} to={to} end={end} aria-label={label} title={label} draggable={false} className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>
-          {({ isActive }) => <Icon key={isActive ? 'on' : 'off'} />}
-        </NavLink>
+      {tabs.map(({ to, label, Icon }, i) => (
+        <Link key={to} to={to} aria-label={label} title={label} draggable={false} aria-current={i === active ? 'page' : undefined}
+          className={i === active ? 'tab on' : 'tab'} onClick={(e) => {
+            if (e.defaultPrevented) return // 끌고 놓은 click은 위에서 막음
+            e.preventDefault()
+            goTab(i)
+          }}>
+          <Icon key={i === active ? 'on' : 'off'} />
+        </Link>
       ))}
     </nav>
   )

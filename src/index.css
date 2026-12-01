@@ -236,7 +236,6 @@ img.cover { padding: 0; } /* 패딩은 이미지 없을 때 제목 글자용. �
 .sk-shelf { overflow: hidden; }
 .sk-shelf .shelf-item { gap: 8px; }
 .sk-detail { display: flex; flex-direction: column; gap: 18px; }
-.sk-back { width: 48px; height: 14px; }
 @keyframes sk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 .empty p { margin: 0; }
@@ -252,7 +251,8 @@ img.cover { padding: 0; } /* 패딩은 이미지 없을 때 제목 글자용. �
 .reason { font-size: 12px; font-weight: 600; }
 
 /* 책 상세 */
-.back { border: none; background: none; padding: 0; color: var(--muted); align-self: flex-start; }
+/* 뒤로 버튼 없이 표지가 맨 위: 다른 화면 첫 글자(탭·제목)와 같은 높이에서 시작 */
+.page > .detail-hero:first-child, .sk-detail > .detail-hero:first-child { margin-top: 10px; }
 .detail-hero { display: flex; gap: 16px; align-items: flex-end; }
 .detail-hero > div { display: flex; flex-direction: column; gap: 4px; }
 .detail-subtitle { font-size: 14px; color: var(--muted); line-height: 1.4; word-break: keep-all; margin-top: -2px; }
@@ -488,7 +488,7 @@ body, .tabbar, .card, .btn { transition: background-color 0.3s, color 0.3s, bord
 .trend-col > span { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.page > section:first-child > .section-head:first-child { padding-top: 6px; } /* 홈 첫 제목: 검색·나의 독서 탭 글자(위 여백 8px)와 헤더 아래 높이 맞춤 */
+.page > section:first-child > .section-head:first-child, .page > section:first-child > h2:first-child { padding-top: 6px; } /* 홈 첫 제목: 검색·나의 독서 탭 글자(위 여백 8px)와 헤더 아래 높이 맞춤 */
 
 /* 책탑 / 캘린더 전환 */
 .view-tabs { position: relative; display: flex; gap: 18px; border-bottom: 1px solid var(--line); }

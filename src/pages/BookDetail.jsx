@@ -1,6 +1,6 @@
 import { DetailSkeleton, LinesSkeleton } from '../components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { haptic } from '../lib/haptics.js'
 import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
@@ -18,7 +18,6 @@ import { DateField } from '../components/DateField.jsx'
 
 export default function BookDetail() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { state, addFinished, updateFinished, logPage, removeLog, setReadingStart, toggleLibrary, addLoan, removeBook } = useReading()
   const location = useLocation()
   // 목록에서 넘겨받은 책 정보로 먼저 그리고 (표지 전환용), 불러오면 바꿈
@@ -69,13 +68,7 @@ export default function BookDetail() {
       .catch(() => setLibs({ favorites: [], nearby: [] }))
   }, [id, regionKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error)
-    return (
-      <>
-        <button className="back arrow-link" onClick={() => navigate(-1)}><ArrowIcon left /> 뒤로</button>
-        <p className="error">{error}</p>
-      </>
-    )
+  if (error) return <p className="error">{error}</p>
   if (!book) return <DetailSkeleton />
 
   const mine = state.finished.find((f) => f.id === id)
@@ -126,8 +119,6 @@ export default function BookDetail() {
 
   return (
     <>
-      <button className="back arrow-link" onClick={() => navigate(-1)}><ArrowIcon left /> 뒤로</button>
-
       <div className="detail-hero">
         <BookCover book={book} size="lg" />
         <div>
