@@ -6,6 +6,9 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 
 const HOUR = 9
 
+// 알림 테스트 버튼 (나의 독서 맨 아래). 다시 확인할 땐 true
+export const SHOW_ALERT_TEST = false
+
 // 알림 id는 정수여야 해서 대출 id를 숫자로 바꿈. 끝자리 0 = 전날, 1 = 당일
 function numId(text, slot) {
   let h = 0
@@ -26,9 +29,26 @@ export function syncLoanAlerts(loans) {
   return running
 }
 
+async function askPermission() {
+  let perm = await LocalNotifications.checkPermissions()
+  if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') perm = await LocalNotifications.requestPermissions()
+  return perm.display === 'granted'
+}
+
+// 테스트용: 10초 뒤 알림 하나. 반납 알림과 id가 안 겹치게 1 고정
+// 결과 문구를 돌려줌 (화면에 띄우기용)
+export async function testAlert() {
+  if (!Capacitor.isNativePlatform()) return '앱에서만 동작합니다.'
+  if (!(await askPermission())) return '알림 권한이 꺼져 있습니다. 설정에서 켜 주세요.'
+  await LocalNotifications.schedule({
+    notifications: [{ id: 1, title: 'READMAP 반납 알림', body: '‘테스트 책’ 오늘 반납일입니다. 테스트 도서관', schedule: { at: new Date(Date.now() + 10_000), allowWhileIdle: true } }],
+  })
+  return '10초 뒤 알림이 옵니다. 홈 화면으로 나가서 기다려 보세요.'
+}
+
 async function reschedule(loans) {
-  const pending = await LocalNotifications.getPending()
-  if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) })
+  const pending = (await LocalNotifications.getPending()).notifications.filter((n) => n.id !== 1) // 테스트 알림은 남김
+  if (pending.length) await LocalNotifications.cancel({ notifications: pending.map((n) => ({ id: n.id })) })
 
   const now = Date.now()
   const list = []
@@ -47,8 +67,6 @@ async function reschedule(loans) {
   if (!list.length) return
 
   // 권한은 처음 알림 잡을 때 한 번 물어봄 (안드로이드 13 이상)
-  let perm = await LocalNotifications.checkPermissions()
-  if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') perm = await LocalNotifications.requestPermissions()
-  if (perm.display !== 'granted') return
+  if (!(await askPermission())) return
   await LocalNotifications.schedule({ notifications: list })
 }

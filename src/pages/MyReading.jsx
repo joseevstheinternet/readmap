@@ -14,6 +14,8 @@ import { RegionPicker } from '../components/RegionPicker.jsx'
 import { DeviceLink } from '../components/DeviceLink.jsx'
 import { LoanItem } from '../components/Loan.jsx'
 import { useTheme } from '../lib/theme.js'
+import { Capacitor } from '@capacitor/core'
+import { SHOW_ALERT_TEST, testAlert } from '../lib/notify.js'
 
 const filters = [
   { key: 'all', label: '전체' },
@@ -194,6 +196,27 @@ export default function MyReading() {
         <p className="muted small">휴대폰과 컴퓨터처럼 여러 기기에서 같은 기록을 쓸 수 있습니다.</p>
         <DeviceLink />
       </section>
+
+      {SHOW_ALERT_TEST && Capacitor.isNativePlatform() && <AlertTest />}
     </>
+  )
+}
+
+// 알림 테스트 (출시 전에 notify.js의 SHOW_ALERT_TEST를 false로)
+function AlertTest() {
+  const [msg, setMsg] = useState('')
+  const run = async () => {
+    try {
+      setMsg(await testAlert())
+    } catch (e) {
+      setMsg(`알림을 예약하지 못했습니다. (${e?.message || e})`)
+    }
+  }
+  return (
+    <section>
+      <h2>알림 테스트</h2>
+      <button className="btn" onClick={run}>10초 뒤 알림 보내기</button>
+      {msg && <p className="muted small">{msg}</p>}
+    </section>
   )
 }

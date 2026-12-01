@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { App as NativeApp } from '@capacitor/app'
@@ -39,7 +39,7 @@ export default function App() {
 function Shell() {
   const { state } = useReading()
   useApplyTheme()
-  useBackButton()
+  const exitHint = useBackButton()
   // 대출이 바뀔 때마다 반납 알림을 다시 잡음 (앱에서만)
   useEffect(() => {
     syncLoanAlerts(state.loans)
@@ -69,27 +69,50 @@ function Shell() {
           </NavLink>
         ))}
       </nav>
+      {exitHint && <div className="app-toast" role="status">한 번 더 누르면 종료됩니다</div>}
       {!state.color && <ColorOnboarding />}
     </div>
   )
 }
 
-// 안드로이드 뒤로가기: 홈이 아니면 이전 화면, 홈이면 앱 종료
-// (안 막으면 어느 화면에서든 앱이 바로 꺼짐)
+// 안드로이드 뒤로가기: 홈이 아니면 이전 화면
+// 홈에서는 안내 띄우고, 2초 안에 한 번 더 누르면 백그라운드로 (완전 종료 X → 다시 열면 그대로)
+// 안내가 떠 있는지 돌려줌
+const EXIT_WAIT = 2000
+
 function useBackButton() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const [hint, setHint] = useState(false)
+  const lastBack = useRef(0) // 홈에서 마지막으로 누른 시각
+
+  useEffect(() => {
+    if (!hint) return
+    const t = setTimeout(() => setHint(false), EXIT_WAIT)
+    return () => clearTimeout(t)
+  }, [hint])
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const sub = NativeApp.addListener('backButton', () => {
-      if (pathname === '/') NativeApp.exitApp()
-      else if (window.history.state?.idx > 0) navigate(-1) // 앱 안에서 이동한 기록이 있을 때만 뒤로
+      if (pathname === '/') {
+        const now = Date.now()
+        if (now - lastBack.current < EXIT_WAIT) {
+          lastBack.current = 0
+          setHint(false)
+          NativeApp.minimizeApp()
+        } else {
+          lastBack.current = now
+          setHint(true)
+        }
+      } else if (window.history.state?.idx > 0) navigate(-1) // 앱 안에서 이동한 기록이 있을 때만 뒤로
       else navigate('/', { replace: true })
     })
     return () => {
       sub.then((s) => s.remove())
     }
   }, [pathname, navigate])
+  return hint
 }
 
 // 첫 방문 시 색 선택 (가입 대체, rlog 스타일 익명 정체성)

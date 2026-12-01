@@ -490,11 +490,14 @@ input[type='date'] { border: 1px solid var(--line); background: var(--paper); bo
 .rc-quote { margin-top: 6px !important; padding-left: 8px; border-left: 2px solid #1d1b19; }
 .rc-barcode { display: flex; justify-content: center; margin: 14px 0 4px; }
 .rc-barcode .spine-barcode { position: static; transform: none; opacity: 1; } /* 책등용 위치 지정 끄기 */
-.rc-actions { flex: none; display: flex; gap: 8px; }
+.rc-actions { flex: none; display: flex; gap: 8px; position: relative; }
 .rc-close { min-width: 120px; }
 .rc-share { display: grid; place-items: center; padding: 8px 14px; }
 .rc-share:active .line-icon { transform: translateY(-2px); }
-.rc-toast { flex: none; font-size: 13px; color: #fff; animation: rc-fade 0.2s ease; }
+.app-toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 64px) + 16px); transform: translateX(-50%); z-index: 50;
+  background: rgba(30, 28, 26, 0.88); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 999px; white-space: nowrap; animation: rc-fade 0.2s ease; }
+.rc-toast { position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap;
+  font-size: 13px; color: #fff; animation: rc-fade 0.2s ease; }
 @keyframes rc-print { from { transform: translateY(-100%); } to { transform: none; } }
 @keyframes rc-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .receipt { animation: none; } }

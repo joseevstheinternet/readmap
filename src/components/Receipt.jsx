@@ -6,8 +6,9 @@ import { toBlob } from 'html-to-image'
 import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
+import { Media } from '@capacitor-community/media'
 import { formatDate } from '../lib/utils.js'
-import { ShareIcon } from './Icons.jsx'
+import { SaveIcon, ShareIcon } from './Icons.jsx'
 
 // 맨 위 그림: 책 세 권 쌓은 모양을 점선으로 (영수증 프린터 느낌)
 // 글자로 그리면 글꼴마다 칸이 어긋나서 SVG로 그림
@@ -51,35 +52,55 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
     setTimeout(() => setMsg(''), 1800)
   }
 
-  // 공유: 영수증을 그림(PNG)으로 만들어서
-  // 휴대폰은 공유 창으로 그림을 보내고, 그림 공유가 안 되는 곳(PC 등)은 파일로 저장
-  const share = async () => {
+  // 영수증을 그림(PNG)으로. 그림자는 빼고 종이만
+  const makeImage = () => toBlob(paperRef.current, { pixelRatio: 3, cacheBust: true, style: { filter: 'none' } })
+  const fileName = `readmap-${book.title}`
+
+  // 버튼 공통: 중복 클릭 막고, 그냥 닫은 경우(AbortError·cancel) 말고는 실패 안내
+  const run = (job, failText) => async () => {
     if (busy || !paperRef.current) return
     setBusy(true)
     try {
-      const blob = await toBlob(paperRef.current, { pixelRatio: 3, cacheBust: true, style: { filter: 'none' } } /* 그림자는 빼고 종이만 */)
-      const file = new File([blob], `readmap-${book.title}.png`, { type: 'image/png' })
-      if (Capacitor.isNativePlatform()) {
-        // 앱 WebView에는 웹 공유가 없어서 임시 폴더에 그림을 저장하고 기기 공유 창으로 보냄
-        const saved = await Filesystem.writeFile({ path: 'readmap-receipt.png', data: await toBase64(blob), directory: Directory.Cache })
-        await Share.share({ title: `${book.title} 완독`, files: [saved.uri] })
-      } else if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `${book.title} 완독` })
-      } else {
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(blob)
-        a.download = file.name
-        a.click()
-        URL.revokeObjectURL(a.href)
-        toast('영수증을 이미지로 저장했습니다.')
-      }
+      await job()
     } catch (e) {
-      // AbortError(웹) / canceled(앱) = 공유 창을 그냥 닫음
-      if (e?.name !== 'AbortError' && !/cancel/i.test(e?.message || '')) toast('이미지를 만들지 못했습니다.')
+      if (e?.name !== 'AbortError' && !/cancel/i.test(e?.message || '')) toast(failText)
     } finally {
       setBusy(false)
     }
   }
+
+  // 저장: 앱은 사진첩(안드로이드는 READMAP 앨범), 웹은 파일 다운로드
+  const save = run(async () => {
+    const blob = await makeImage()
+    if (Capacitor.isNativePlatform()) {
+      const path = `data:image/png;base64,${await toBase64(blob)}`
+      if (Capacitor.getPlatform() === 'android') {
+        await Media.savePhoto({ path, albumIdentifier: await androidAlbum(), fileName: `${fileName}-${Date.now()}` })
+      } else {
+        await Media.savePhoto({ path })
+      }
+      toast('사진첩에 저장했습니다.')
+    } else {
+      download(blob, `${fileName}.png`)
+      toast('영수증을 이미지로 저장했습니다.')
+    }
+  }, '이미지를 저장하지 못했습니다.')
+
+  // 공유: 기기 공유 창. 그림 공유가 안 되는 곳(PC 등)은 파일로 저장
+  const share = run(async () => {
+    const blob = await makeImage()
+    const file = new File([blob], `${fileName}.png`, { type: 'image/png' })
+    if (Capacitor.isNativePlatform()) {
+      // 앱 WebView에는 웹 공유가 없어서 임시 폴더에 그림을 저장하고 기기 공유 창으로 보냄
+      const saved = await Filesystem.writeFile({ path: 'readmap-receipt.png', data: await toBase64(blob), directory: Directory.Cache })
+      await Share.share({ title: `${book.title} 완독`, files: [saved.uri] })
+    } else if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: `${book.title} 완독` })
+    } else {
+      download(blob, file.name)
+      toast('영수증을 이미지로 저장했습니다.')
+    }
+  }, '이미지를 만들지 못했습니다.')
 
   const stamp = `${printed.getFullYear()}.${two(printed.getMonth() + 1)}.${two(printed.getDate())} ${two(printed.getHours())}:${two(printed.getMinutes())}`
   return (
@@ -112,13 +133,39 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
       </div>
       <div className="rc-actions" onClick={(e) => e.stopPropagation()}>
         <button className="btn rc-close" onClick={onClose}>닫기</button>
+        <button className="btn rc-share" onClick={save} disabled={busy} aria-label="이미지로 저장하기" title="이미지로 저장하기">
+          <SaveIcon size={20} />
+        </button>
         <button className="btn rc-share" onClick={share} disabled={busy} aria-label="이미지로 공유하기" title="이미지로 공유하기">
           <ShareIcon size={20} />
         </button>
+        {/* 버튼 아래에 겹쳐 띄움 (흐름에 넣으면 영수증 전체가 밀려 올라감) */}
+        {msg && <p className="rc-toast">{msg}</p>}
       </div>
-      {msg && <p className="rc-toast">{msg}</p>}
     </div>
   )
+}
+
+function download(blob, name) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+// 안드로이드는 저장할 앨범을 꼭 지정해야 해서 READMAP 앨범을 찾고, 없으면 만듦
+// 앨범은 앱 전용 미디어 폴더 안에 생겨서 저장 권한 없이 사진첩에 보임 (같은 이름 다른 앨범과 헷갈리지 않게 경로로 확인)
+const ALBUM = 'READMAP'
+async function androidAlbum() {
+  const { path: base } = await Media.getAlbumsPath()
+  const find = async () => (await Media.getAlbums()).albums.find((a) => a.name === ALBUM && a.identifier.startsWith(base))
+  let album = await find()
+  if (!album) {
+    await Media.createAlbum({ name: ALBUM })
+    album = await find()
+  }
+  return album.identifier
 }
 
 // Blob → base64 (data: 앞부분 뺀 것, Filesystem.writeFile용)
