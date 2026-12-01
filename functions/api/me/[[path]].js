@@ -7,7 +7,7 @@
 // POST   /api/me/link/claim  { code } 코드 입력한 기기에 같은 계정의 새 토큰 발급 → { id, token } (인증 불필요)
 // 인증: Authorization: Bearer <id>.<token>
 import { MIGRATIONS, SCHEMA } from '../../_schema.js'
-import { json } from '../../_shared.js'
+import { ipKey, json, rateLimit, sha256, tooMany } from '../../_shared.js'
 
 let schemaReady = false // 같은 워커 안에서는 테이블 확인을 한 번만
 async function ensureSchema(db) {
@@ -18,11 +18,6 @@ async function ensureSchema(db) {
 }
 
 const now = () => new Date().toISOString()
-
-async function sha256(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
 
 const randomHex = (bytes) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -44,6 +39,13 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 // 코드 입력은 IP마다 10분에 10번까지 틀릴 수 있음 → 넘으면 10분 동안 막음 (429)
 const CLAIM_LIMIT = 10
 const CLAIM_WINDOW_MS = 10 * 60 * 1000
+// 계정 만들기는 IP마다 1시간에 20개까지 (정상 사용은 기기당 한 번)
+const REGISTER_LIMIT = 20
+// 동기화: 계정마다 1분에 60번, 한 번에 바꾸는 줄 5,000개까지, 1시간에 쓰는 줄 2만 개까지
+// (D1 무료 한도가 하루 쓰기 10만 건이라 한 계정이 다 써 버리지 못하게)
+const SYNC_PER_MIN = 60
+const SYNC_MAX_STATEMENTS = 5000
+const WRITES_PER_HOUR = 20000
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join('')
 
 // 글자 길이 제한 (이상한 값이 대량으로 들어오는 것 막기)
@@ -189,7 +191,7 @@ export async function onRequest({ request, env, params }) {
 
   // 코드로 연결 (새 기기는 아직 이 계정 토큰이 없으니 인증 없이)
   if (method === 'POST' && path === 'link/claim') {
-    const ipHash = await sha256(`link:${request.headers.get('cf-connecting-ip') || 'unknown'}`)
+    const ipHash = `link:${await ipKey(request, env)}`
     const since = new Date(Date.now() - CLAIM_WINDOW_MS).toISOString()
     const tries = await db.prepare('SELECT fails, window_start FROM link_attempts WHERE ip_hash = ?').bind(ipHash).first()
     const live = tries && tries.window_start > since // 10분 안의 기록만 셈
@@ -216,6 +218,7 @@ export async function onRequest({ request, env, params }) {
         )
         .bind(ipHash, t, since)
         .run()
+      if (Math.random() < 0.02) await db.prepare('DELETE FROM link_attempts WHERE window_start < ?').bind(since).run() // 지난 기록 가끔 정리
       return json({ error: 'invalid_code' }, 400)
     }
     const token = randomHex(32)
@@ -228,6 +231,8 @@ export async function onRequest({ request, env, params }) {
   }
 
   if (method === 'POST' && path === 'register') {
+    const limit = await rateLimit(db, `reg:${await ipKey(request, env)}`, REGISTER_LIMIT, 60 * 60 * 1000)
+    if (!limit.ok) return tooMany(limit.retryAfter)
     const id = crypto.randomUUID()
     const token = randomHex(32)
     const t = now()
@@ -248,6 +253,11 @@ export async function onRequest({ request, env, params }) {
       return json({ error: 'bad_json' }, 400)
     }
     const st = syncStatements(db, uid, body)
+    if (st.length > SYNC_MAX_STATEMENTS) return json({ error: 'too_large' }, 413)
+    const perMin = await rateLimit(db, `sync:${uid}`, SYNC_PER_MIN, 60_000)
+    if (!perMin.ok) return tooMany(perMin.retryAfter)
+    const perHour = await rateLimit(db, `writes:${uid}`, WRITES_PER_HOUR, 60 * 60 * 1000, st.length)
+    if (!perHour.ok) return tooMany(perHour.retryAfter)
     if (st.length) await db.batch(st)
     return json({ ok: true, applied: st.length })
   }
@@ -267,6 +277,7 @@ export async function onRequest({ request, env, params }) {
       ['finished', 'reading', 'reading_logs', 'libraries', 'loans', 'devices', 'link_codes']
         .map((t) => db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid))
         .concat(db.prepare('DELETE FROM users WHERE id = ?').bind(uid))
+        .concat(db.prepare("DELETE FROM rate_limits WHERE key IN ('sync:' || ?1, 'writes:' || ?1)").bind(uid))
     )
     return json({ ok: true })
   }

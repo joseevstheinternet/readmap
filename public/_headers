@@ -1,0 +1,11 @@
+# Cloudflare Pages 응답 헤더 (빌드 때 dist로 복사됨)
+# - nosniff: 파일 종류를 추측해서 실행하지 않게
+# - frame-ancestors / X-Frame-Options: 다른 사이트가 iframe으로 감싸서 누르게 만드는 것 막기
+# - Referrer-Policy: 다른 사이트로 갈 때 주소 전체(검색어 등)를 안 넘김
+# - Permissions-Policy: 카메라는 바코드 스캔용으로 우리 페이지만, 위치·마이크는 안 씀
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()

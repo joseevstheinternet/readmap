@@ -75,6 +75,12 @@ export const SCHEMA = [
     fails INTEGER NOT NULL,
     window_start TEXT NOT NULL
   )`,
+  // 요청 횟수 제한 (_shared.js rateLimit). key = 종류:IP해시 또는 종류:계정id
+  `CREATE TABLE IF NOT EXISTS rate_limits (
+    key TEXT PRIMARY KEY,
+    count INTEGER NOT NULL,
+    window_start TEXT NOT NULL
+  )`,
   // 기기 연결 코드: 10분 동안 한 번만 쓸 수 있음
   `CREATE TABLE IF NOT EXISTS link_codes (
     code TEXT PRIMARY KEY,
