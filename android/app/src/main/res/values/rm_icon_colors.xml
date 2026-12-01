@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘 배경색. 세트 칩(palettes.js)과 1:1, 키 = 세트id_칸번호 -->
+<resources>
+    <color name="rm_bordeaux_0_bg">#5D0703</color>
+    <color name="rm_bordeaux_1_bg">#BAD797</color>
+    <color name="rm_bordeaux_2_bg">#FFEDAC</color>
+    <color name="rm_bordeaux_3_bg">#3E2723</color>
+    <color name="rm_bordeaux_4_bg">#F4C9D6</color>
+    <color name="rm_bordeaux_5_bg">#282B4A</color>
+    <color name="rm_ember_0_bg">#BA1200</color>
+    <color name="rm_ember_1_bg">#031927</color>
+    <color name="rm_ember_2_bg">#508AA8</color>
+    <color name="rm_ember_3_bg">#9DD1F1</color>
+    <color name="rm_ember_4_bg">#C8E0F4</color>
+    <color name="rm_lily_0_bg">#0A3323</color>
+    <color name="rm_lily_1_bg">#839958</color>
+    <color name="rm_lily_2_bg">#F7F4D5</color>
+    <color name="rm_lily_3_bg">#D3968C</color>
+    <color name="rm_lily_4_bg">#105666</color>
+    <color name="rm_coral_0_bg">#F6FFEA</color>
+    <color name="rm_coral_1_bg">#FFDE96</color>
+    <color name="rm_coral_2_bg">#FA855A</color>
+    <color name="rm_coral_3_bg">#C93638</color>
+    <color name="rm_coral_4_bg">#62C4DA</color>
+    <color name="rm_snowy_0_bg">#C0BAB3</color>
+    <color name="rm_snowy_1_bg">#52423D</color>
+    <color name="rm_snowy_2_bg">#887D77</color>
+    <color name="rm_snowy_3_bg">#391214</color>
+    <color name="rm_snowy_4_bg">#160F0C</color>
+    <color name="rm_aqua_0_bg">#8BE8CB</color>
+    <color name="rm_aqua_1_bg">#7EA2AA</color>
+    <color name="rm_aqua_2_bg">#888DA7</color>
+    <color name="rm_aqua_3_bg">#9C7A97</color>
+    <color name="rm_aqua_4_bg">#303633</color>
+</resources>

@@ -494,6 +494,9 @@ input[type='date'] { border: 1px solid var(--line); background: var(--paper); bo
 .rc-close { min-width: 120px; }
 .rc-share { display: grid; place-items: center; padding: 8px 14px; }
 .rc-share:active .line-icon { transform: translateY(-2px); }
+.icon-apply { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
+.icon-preview { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 1px var(--line); }
+.icon-preview i { width: 60%; height: 60%; border-radius: 50%; } /* 실제 앱 아이콘과 같은 비율 */
 .app-toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 64px) + 16px); transform: translateX(-50%); z-index: 50;
   background: rgba(30, 28, 26, 0.88); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 999px; white-space: nowrap; animation: rc-fade 0.2s ease; }
 .rc-toast { position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap;

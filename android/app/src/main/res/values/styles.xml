@@ -16,7 +16,11 @@
     </style>
 
 
+    <!-- 실행 화면: 보르도 배경 + 크림색 원 (앱 아이콘 기본값과 같은 색) -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/rm_bordeaux_0_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/launch_icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:background">@drawable/launch_bg</item>
     </style>
 </resources>

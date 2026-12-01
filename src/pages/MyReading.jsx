@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReading, isSample } from '../store/reading.jsx'
 import { getPopularBooks, USE_MOCK } from '../api/library.js'
@@ -6,7 +6,7 @@ import { BookShelf } from '../components/BookShelf.jsx'
 import { ReadingCalendar } from '../components/ReadingCalendar.jsx'
 import { Progress } from '../components/Review.jsx'
 import { exportSvgAsPng, formatDate, hash } from '../lib/utils.js'
-import { findPalette, bookColor } from '../lib/palettes.js'
+import { PALETTES, findPalette, bookColor } from '../lib/palettes.js'
 import { useCoverColors } from '../lib/coverColor.js'
 import { PalettePicker } from '../components/PalettePicker.jsx'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
@@ -16,6 +16,7 @@ import { LoanItem } from '../components/Loan.jsx'
 import { useTheme } from '../lib/theme.js'
 import { Capacitor } from '@capacitor/core'
 import { SHOW_ALERT_TEST, testAlert } from '../lib/notify.js'
+import { applyIcon, canChangeIcon, currentIconKey, iconKey } from '../lib/appIcon.js'
 
 const filters = [
   { key: 'all', label: '전체' },
@@ -119,6 +120,7 @@ export default function MyReading() {
       <section className="card">
         <h3>나의 색</h3>
         <PalettePicker palette={palette.id} color={state.color} onPick={setColor} />
+        {canChangeIcon() && <IconApply paletteId={palette.id} color={state.color} />}
         <p className="muted small">선택한 색은 앱 전체에, 세트는 책장에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
@@ -218,5 +220,42 @@ function AlertTest() {
       <button className="btn" onClick={run}>10초 뒤 알림 보내기</button>
       {msg && <p className="muted small">{msg}</p>}
     </section>
+  )
+}
+
+// 앱 아이콘에도 적용: 고른 칸과 지금 아이콘이 다를 때만 버튼 활성
+function IconApply({ paletteId, color }) {
+  const want = iconKey(paletteId, color)
+  const [current, setCurrent] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    currentIconKey().then(setCurrent).catch(() => {})
+  }, [])
+  if (!want) return null
+  const chip = PALETTES.find((p) => p.id === paletteId).colors[Number(want.split('_').pop())]
+  const same = current === want
+
+  const apply = async () => {
+    if (!window.confirm('앱 아이콘을 바꾸면 앱이 다시 시작됩니다. 바꿀까요?')) return
+    setBusy(true)
+    try {
+      await applyIcon(want) // 성공하면 앱이 재시작돼서 아래는 보통 안 탐
+      setCurrent(want)
+    } catch {
+      window.alert('아이콘을 바꾸지 못했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="icon-apply">
+      <span className="icon-preview" style={{ background: chip.bg }} aria-hidden="true">
+        <i style={{ background: chip.text }} />
+      </span>
+      <button className="btn" onClick={apply} disabled={same || busy}>
+        {same ? '앱 아이콘에 적용됨' : '앱 아이콘에도 적용'}
+      </button>
+    </div>
   )
 }

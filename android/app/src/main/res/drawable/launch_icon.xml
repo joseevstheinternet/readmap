@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 안드로이드 12+ 시스템 스플래시 아이콘: 288dp 중 가운데 192dp 원만 보임 → 원을 그 영역에 꽉 채움 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+    <path android:fillColor="#F6EDE1" android:pathData="M144,48a96,96 0,1 1,0 192a96,96 0,1 1,0 -192z" />
+</vector>

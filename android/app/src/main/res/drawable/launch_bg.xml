@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 실행 화면: 보르도 배경 + 가운데 크림색 원
+     안드로이드 12+ 시스템 스플래시(styles.xml) 다음에 잠깐 보이는 화면도 같은 크기·위치라 이어져 보임 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="@color/rm_bordeaux_0_bg" /></item>
+    <item android:width="192dp" android:height="192dp" android:gravity="center">
+        <shape android:shape="oval"><solid android:color="#F6EDE1" /></shape>
+    </item>
+</layer-list>
