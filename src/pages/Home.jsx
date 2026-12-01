@@ -1,15 +1,13 @@
 import { LinesSkeleton, ShelfSkeleton } from '../components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { getPopularBooks, getRegions, getRegionGenres, getRecommendations, USE_MOCK } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { Shelf, ShelfItem } from '../components/Book.jsx'
-import { SearchIcon } from '../components/Icons.jsx'
 import { daysUntil, dueLabel } from '../lib/utils.js'
 import { dueTone } from '../components/Loan.jsx'
 
 export default function Home() {
-  const navigate = useNavigate()
   const { state } = useReading()
   const [popular, setPopular] = useState(null)
   const [error, setError] = useState(null)
@@ -47,12 +45,6 @@ export default function Home() {
     .filter((l) => !l.returnedDate && daysUntil(l.dueDate) <= 3)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 
-  function onSearch(e) {
-    e.preventDefault()
-    const q = new FormData(e.currentTarget).get('q').trim()
-    if (q) navigate(`/search?q=${encodeURIComponent(q)}`)
-  }
-
   return (
     <>
       {dueSoon.length > 0 && (
@@ -67,11 +59,6 @@ export default function Home() {
           ))}
         </div>
       )}
-
-      <form onSubmit={onSearch} className="searchbar">
-        <input name="q" placeholder="책 제목, 저자로 검색" />
-        <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
-      </form>
 
       {forYou.length > 0 && (
         <section>
