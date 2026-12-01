@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { searchBooks, searchByKeyword, searchLibraries, getRegions, getTitlePool, suggestTitles } from '../api/library.js'
-import { hasBareJamo, matchesHangul } from '../lib/hangul.js'
+import { hasBareJamo, matchRank } from '../lib/hangul.js'
 import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
 import { StarButton, OpenBadge, SearchIcon, ArrowIcon, BarcodeIcon } from '../components/Icons.jsx'
@@ -199,7 +199,8 @@ function BookSearch({ params, setParams }) {
   )
 }
 
-// 자동완성 목록: 내 기록·최근 검색어 → 많이 빌린 책 → 서버 제목 검색 순으로 합쳐 8개
+// 자동완성 목록: 제목으로만 맞춤 (작가·출판사로는 안 띄움)
+// 제목 맨 앞부터 맞는 것 먼저, 그다음 중간 단어부터 맞는 것. 같은 순위 안에서는 내 기록·최근 검색어 → 많이 빌린 책 → 서버 제목 검색 순, 8개
 // 초성('ㅌㅌ')이나 치는 중인 글자는 가진 목록에서만 맞추고, 완성된 글자면 서버에도 물어봄 (0.25초 멈췄을 때)
 function useSuggestions(text, on) {
   const { state } = useReading()
@@ -231,8 +232,9 @@ function useSuggestions(text, on) {
   ].map((b) => ({ title: b.title, author: b.author }))
   const seen = new Set()
   return [...mine, ...pool, ...remote]
-    .filter((b) => b.title && (matchesHangul(b.title, q) || (b.author && matchesHangul(b.author, q)) || remote.includes(b)))
-    .filter((b) => !seen.has(b.title) && seen.add(b.title))
+    .map((b, order) => ({ ...b, rank: b.title ? matchRank(b.title, q) : -1, order }))
+    .filter((b) => b.rank >= 0 && !seen.has(b.title) && seen.add(b.title))
+    .sort((a, b) => a.rank - b.rank || a.order - b.order)
     .slice(0, 8)
 }
 

@@ -35,13 +35,16 @@ function startsWith(t, q) {
 
 const squash = (s) => s.replace(/\s+/g, '').toLowerCase()
 
-// text가 query로 시작하나 (제목 처음 또는 띄어 쓴 단어마다)
-export function matchesHangul(text, query) {
+// 얼마나 잘 맞나: 0 = 제목 맨 앞부터, 1 = 중간 단어 앞부터, -1 = 안 맞음 (정렬용)
+export function matchRank(text, query) {
   const q = squash(query)
-  if (!q || !text) return false
+  if (!q || !text) return -1
   const words = text.split(/\s+/)
-  return words.some((_, i) => startsWith(squash(words.slice(i).join('')), q))
+  if (startsWith(squash(text), q)) return 0
+  return words.slice(1).some((_, i) => startsWith(squash(words.slice(i + 1).join('')), q)) ? 1 : -1
 }
+
+export const matchesHangul = (text, query) => matchRank(text, query) >= 0
 
 // 초성만 쳤는지 (이땐 서버 검색이 안 돼서 가진 목록에서만 찾음)
 export const hasBareJamo = (s) => /[ㄱ-ㅎㅏ-ㅣ]/.test(s)
