@@ -78,8 +78,6 @@ export default function MyReading() {
       {view === 'calendar' ? (
         <section className={`card ${pane}`} key="calendar">
           <ReadingCalendar finished={state.finished} reading={reading} loans={loans} colorOf={colorOf} />
-          {state.finished.length === 0 && reading.length === 0 && (
-          )}
         </section>
       ) : (
       <section className={`card tower-card ${pane}`} key="tower">
