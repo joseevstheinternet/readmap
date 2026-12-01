@@ -157,6 +157,23 @@ export async function searchBooks(keyword) {
   return rankByTitle(books, q)
 }
 
+// 자동완성 후보: 최근 3개월 많이 빌린 책 제목 (처음 한 번 받아 두고 계속 씀)
+let titlePool = null
+export function getTitlePool() {
+  if (USE_MOCK) return Promise.resolve(mockBooks.map((b) => ({ title: b.title, author: b.author })))
+  titlePool ||= call('loanItemSrch', { ...recentRange(90), pageSize: 200 })
+    .then((r) => uniqueBooks((r.docs || []).map((d) => toBook(d.doc))).map((b) => ({ title: b.title, author: b.author })))
+    .catch(() => ((titlePool = null), []))
+  return titlePool
+}
+
+// 자동완성용 제목 검색 (완성된 글자로 칠 때만). 많이 빌린 순 10권
+export async function suggestTitles(q) {
+  if (USE_MOCK) return []
+  const r = await call('srchBooks', { title: q.trim(), pageSize: 10, sort: 'loan', order: 'desc' })
+  return uniqueBooks((r.docs || []).map((d) => toBook(d.doc))).map((b) => ({ title: b.title, author: b.author }))
+}
+
 // 키워드(주제어)로 찾기: 정보나루가 책마다 뽑아 둔 키워드에 걸리는 책을 대출 많은 순으로
 // 시리즈 다른 권은 한 권만
 export async function searchByKeyword(keyword) {

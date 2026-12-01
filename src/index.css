@@ -101,6 +101,12 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 .searchbar .btn { flex-shrink: 0; white-space: nowrap; padding: 8px 16px; }
 .search-field { position: relative; flex: 1; min-width: 0; display: flex; }
 .search-field input { width: 100%; padding-right: 38px !important; }
+.suggest { list-style: none; margin: -6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.suggest li + li { border-top: 1px dashed var(--line); }
+.suggest button { width: 100%; display: flex; align-items: center; gap: 12px; border: none; background: none; padding: 12px 2px; text-align: left; color: var(--ink); font-size: 15px; }
+.suggest .line-icon { flex: none; color: var(--muted); }
+.suggest-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-author { flex: none; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .search-scan { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: none; padding: 4px; color: var(--muted); display: grid; place-items: center; }
 /* 바코드 화면: 카메라 위에 모서리 가이드, 아래에 안내 + 직접 입력 */
 .scanner { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #262422; color: #fff; }

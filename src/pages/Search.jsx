@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { searchBooks, searchByKeyword, searchLibraries, getRegions } from '../api/library.js'
+import { searchBooks, searchByKeyword, searchLibraries, getRegions, getTitlePool, suggestTitles } from '../api/library.js'
+import { hasBareJamo, matchesHangul } from '../lib/hangul.js'
 import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
 import { StarButton, OpenBadge, SearchIcon, ArrowIcon, BarcodeIcon } from '../components/Icons.jsx'
@@ -52,6 +53,8 @@ function BookSearch({ params, setParams }) {
   }
   const inputRef = useRef(null)
   useEffect(() => setText(q), [q])
+  const [focused, setFocused] = useState(false)
+  const suggestions = useSuggestions(text, by === 'title' && focused && text.trim() !== q)
 
   useEffect(() => {
     if (!q) return setResult({ status: 'idle', items: [] })
@@ -71,6 +74,14 @@ function BookSearch({ params, setParams }) {
   function onSubmit(e) {
     e.preventDefault()
     go(new FormData(e.currentTarget).get('q').trim(), by)
+    inputRef.current?.blur() // 결과 볼 수 있게 키보드 내림
+  }
+
+  // 자동완성 고르면 그 제목으로 바로 검색
+  function pick(title) {
+    setText(title)
+    go(title, 'title')
+    inputRef.current?.blur()
   }
 
   return (
@@ -79,7 +90,15 @@ function BookSearch({ params, setParams }) {
       {scanning && <BarcodeScanner onClose={closeScan} onFound={(isbn) => navigate(`/book/${isbn}`, { replace: true })} />}
       <form onSubmit={onSubmit} className="searchbar">
         <div className="search-field">
-          <input ref={inputRef} name="q" value={text} onChange={(e) => setText(e.target.value)} placeholder={by === 'keyword' ? '키워드로 검색' : '책 제목, 저자로 검색'} autoFocus={!q} />
+          <input
+            ref={inputRef}
+            name="q"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            autoComplete="off"
+            placeholder={by === 'keyword' ? '키워드로 검색' : '책 제목, 저자로 검색'} autoFocus={!q} />
           {/* 지우면 검색 전 화면(최근 검색어)으로 돌아가고 바로 다시 입력할 수 있게 */}
           {/* 입력칸은 검색어 없이 들어왔을 때만 자동 포커스 (키워드 눌러 결과로 바로 오면 키보드 안 올림) */}
           {/* 비어 있으면 바코드로 찾기, 글자가 있으면 지우기 */}
@@ -105,6 +124,22 @@ function BookSearch({ params, setParams }) {
         </div>
         <button className="btn primary search-btn" aria-label="검색"><SearchIcon size={20} /></button>
       </form>
+      {/* 자동완성: 치는 동안 입력칸 아래에. 누르는 순간 입력칸 포커스가 빠져 목록이 닫히지 않게 pointerdown은 막음 */}
+      {suggestions.length > 0 && (
+        <ul className="suggest" onPointerDown={(e) => e.preventDefault()}>
+          {suggestions.map((s) => (
+            <li key={s.title}>
+              <button type="button" onClick={() => pick(s.title)}>
+                <SearchIcon size={18} />
+                <span className="suggest-title">{s.title}</span>
+                {s.author && <span className="suggest-author">{s.author}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {suggestions.length === 0 && (
+      <>
       {/* 방법을 바꾸면 같은 검색어로 바로 다시 찾음. 흰 바탕(thumb)이 고른 쪽으로 미끄러짐 */}
       <div className="seg two search-mode" role="tablist" aria-label="찾는 방법">
         <span className="seg-thumb" style={{ transform: by === 'keyword' ? 'translateX(100%)' : 'none' }} aria-hidden="true" />
@@ -158,8 +193,47 @@ function BookSearch({ params, setParams }) {
           </>
         )}
       </div>
+      </>
+      )}
     </>
   )
+}
+
+// 자동완성 목록: 내 기록·최근 검색어 → 많이 빌린 책 → 서버 제목 검색 순으로 합쳐 8개
+// 초성('ㅌㅌ')이나 치는 중인 글자는 가진 목록에서만 맞추고, 완성된 글자면 서버에도 물어봄 (0.25초 멈췄을 때)
+function useSuggestions(text, on) {
+  const { state } = useReading()
+  const [pool, setPool] = useState([])
+  const [remote, setRemote] = useState([])
+  const q = text.trim()
+
+  useEffect(() => {
+    if (on && !pool.length) getTitlePool().then(setPool)
+  }, [on]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setRemote([])
+    if (!on || q.length < 2 || hasBareJamo(q)) return
+    let alive = true
+    const t = setTimeout(() => suggestTitles(q).then((list) => alive && setRemote(list)).catch(() => {}), 250)
+    return () => {
+      alive = false
+      clearTimeout(t)
+    }
+  }, [q, on])
+
+  if (!on || !q) return []
+  const mine = [
+    ...state.finished,
+    ...Object.values(state.reading || {}),
+    ...(state.loans || []),
+    ...loadRecent().filter((r) => r.by === 'title').map((r) => ({ title: r.q })),
+  ].map((b) => ({ title: b.title, author: b.author }))
+  const seen = new Set()
+  return [...mine, ...pool, ...remote]
+    .filter((b) => b.title && (matchesHangul(b.title, q) || (b.author && matchesHangul(b.author, q)) || remote.includes(b)))
+    .filter((b) => !seen.has(b.title) && seen.add(b.title))
+    .slice(0, 8)
 }
 
 // 지역 선택 + 이름/주소 검색. 지역 전체 목록을 받아서 화면에서 거름
