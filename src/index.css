@@ -488,6 +488,7 @@ body, .tabbar, .card, .btn { transition: background-color 0.3s, color 0.3s, bord
 .trend-col > span { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.page > section:first-child > .section-head:first-child { padding-top: 6px; } /* 홈 첫 제목: 검색·나의 독서 탭 글자(위 여백 8px)와 헤더 아래 높이 맞춤 */
 
 /* 책탑 / 캘린더 전환 */
 .view-tabs { position: relative; display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
