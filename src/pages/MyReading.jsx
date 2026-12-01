@@ -224,7 +224,8 @@ function IconApply({ paletteId, color }) {
   const same = current === want
 
   const apply = async () => {
-    if (!window.confirm('앱 아이콘을 바꾸면 앱이 다시 시작됩니다. 바꿀까요?')) return
+    // 안드로이드만 앱이 다시 시작됨 (iOS는 시스템이 바뀌었다고 알려 줌)
+    if (Capacitor.getPlatform() === 'android' && !window.confirm('앱 아이콘을 바꾸면 앱이 다시 시작됩니다. 바꿀까요?')) return
     setBusy(true)
     try {
       await applyIcon(want) // 성공하면 앱이 재시작돼서 아래는 보통 안 탐

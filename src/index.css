@@ -124,7 +124,7 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 
 /* 홈 */
 /* 고정 헤더: 스크롤해도 위에 붙어 있음, 배경색으로 아래 내용 가림 */
-.app-head { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 22px 18px 18px; background: var(--bg); }
+.app-head { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: calc(22px + env(safe-area-inset-top, 0px)) 18px 18px; background: var(--bg); } /* 아이폰은 상태바 아래로 내림 */
 .logo { display: block; font-size: 22px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; color: var(--point); }
 .me-dot { display: block; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--point); } /* 나의 색이 배경과 같아도 보이게 테두리 */
 .searchbar { display: flex; gap: 8px; align-items: stretch; }
@@ -141,7 +141,8 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 .suggest-author { flex: none; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .search-scan { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: none; padding: 4px; color: var(--muted); display: grid; place-items: center; }
 /* 바코드 화면: 카메라 위에 모서리 가이드, 아래에 안내 + 직접 입력 */
-.scanner { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #262422; color: #fff; }
+.scanner { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #262422; color: #fff;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
 .scanner-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 18px; }
 .scanner-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: #fff; }
 .scanner-close { justify-self: end; border: none; background: none; color: #fff; font-size: 15px; padding: 4px; }

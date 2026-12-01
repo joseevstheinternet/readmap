@@ -1,14 +1,15 @@
-// 앱 아이콘을 나의 색 세트 칩으로 바꾸기 (지금은 안드로이드만, iOS는 아이콘 세트 넣은 뒤에)
+// 앱 아이콘을 나의 색 세트 칩으로 바꾸기
 // 안드로이드는 칩마다 activity-alias가 하나씩 있음 (AndroidManifest.xml)
 //   기본 = AppIconDefault(보르도 첫 칸), 나머지 = Icon_세트id_칸번호
 // 바꾸는 순간 시스템이 앱을 닫아서 relaunch로 새 아이콘으로 다시 켬
+// iOS는 Assets.xcassets에 같은 이름(Icon_세트id_칸번호) 아이콘 세트가 있음. 재시작 없이 시스템 알림만 뜸
 import { Capacitor } from '@capacitor/core'
 import { AppIcon } from '@capawesome/capacitor-app-icon'
 import { PALETTES } from './palettes.js'
 
 const DEFAULT_KEY = `${PALETTES[0].id}_0`
 
-export const canChangeIcon = () => Capacitor.getPlatform() === 'android'
+export const canChangeIcon = () => ['android', 'ios'].includes(Capacitor.getPlatform())
 
 // 세트 + 대표 색 → 아이콘 키 (세트에 없는 색이면 null)
 export function iconKey(paletteId, color) {

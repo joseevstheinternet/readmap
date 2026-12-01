@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react'
 import { useReading } from '../store/reading.jsx'
 import { findPalette } from './palettes.js'
+import { Capacitor } from '@capacitor/core'
+import { StatusBar, Style } from '@capacitor/status-bar'
 
 const INK = '#1d1b19'
 const DARK_BG = '#1f1f21'
@@ -115,5 +117,9 @@ export function useApplyTheme() {
     root.dataset.mode = theme.dark ? 'dark' : 'light'
     root.style.colorScheme = theme.dark ? 'dark' : 'light'
   }, [theme.bg, theme.paper, theme.ink, theme.muted, theme.line, theme.point, theme.onPoint, theme.dark])
+  // 아이폰 상태바 글자색: 앱 배경이 어두우면 흰 글자 (시스템 다크 모드가 아니라 앱 모드 기준)
+  useEffect(() => {
+    if (Capacitor.getPlatform() === 'ios') StatusBar.setStyle({ style: theme.dark ? Style.Dark : Style.Light }).catch(() => {})
+  }, [theme.dark])
   return theme
 }

@@ -1,0 +1,36 @@
+# Codemagic: 맥 없이 클라우드에서 iOS 빌드 → TestFlight 업로드
+# 미리 할 일 (Codemagic 웹)
+#   1. 개인 계정 Integrations > App Store Connect에 API 키 등록, 이름을 아래 integrations와 똑같이
+#   2. 이 저장소를 앱으로 추가하고 워크플로 ios-testflight 실행 (수동 실행만, 푸시해도 자동으로 안 돎)
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: READMAP
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.josee.readmap
+      node: 22
+      xcode: latest
+    scripts:
+      - name: 패키지 설치
+        script: npm ci
+      - name: 웹 빌드 + iOS로 복사
+        script: |
+          npm run build
+          npx cap sync ios
+      - name: 서명 설정 (인증서·프로비저닝 프로필 자동 생성)
+        script: xcode-project use-profiles
+      - name: 빌드 번호 = Codemagic 빌드 번호 (TestFlight는 같은 번호를 두 번 못 올림)
+        script: sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: IPA 빌드
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
