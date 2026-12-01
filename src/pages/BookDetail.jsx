@@ -5,6 +5,7 @@ import { useReading } from '../store/reading.jsx'
 import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
 import { StarButton, OpenBadge, ArrowIcon } from '../components/Icons.jsx'
 import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
+import { LogForm, ReadingNotes } from '../components/ReadingLog.jsx'
 import { BookStats } from '../components/BookStats.jsx'
 import { useNow } from '../lib/useNow.js'
 import { formatDate, toDay } from '../lib/utils.js'
@@ -16,15 +17,13 @@ import { DateField } from '../components/DateField.jsx'
 export default function BookDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { state, addFinished, updateFinished, logPage, setReadingStart, toggleLibrary, addLoan, removeBook } = useReading()
+  const { state, addFinished, updateFinished, logPage, removeLog, setReadingStart, toggleLibrary, addLoan, removeBook } = useReading()
   const [book, setBook] = useState(null)
   const [libs, setLibs] = useState(null)
   const [recs, setRecs] = useState(null)
   const [stats, setStats] = useState(null)
   const [error, setError] = useState(null)
   const [editing, setEditing] = useState(false)
-  const [page, setPage] = useState('')
-  const [totalInput, setTotalInput] = useState('')
   const [logOpen, setLogOpen] = useState(false)
   const [loanOpen, setLoanOpen] = useState(false)
   const [finishStart, setFinishStart] = useState(null) // 반납하고 완독 기록을 열 때 시작일 = 대출일
@@ -85,14 +84,14 @@ export default function BookDetail() {
   // 전체 쪽수: 책 정보에 있으면 그걸, 없으면 한 번 입력받아 읽는 중 기록에 저장
   const knownTotal = book.pages || reading?.pages || null
 
-  function onLog(e) {
-    e.preventDefault()
-    const n = Number(page)
-    const total = knownTotal || Number(totalInput) || null
-    if (!n || n < 1 || (total && n > total)) return
-    logPage({ ...book, pages: total }, n)
-    setPage('')
-    setTotalInput('')
+  // 기록 저장: 쪽수(+생각·필사)를 남기고, 다 읽었어요면 완독 기록(기간·한줄평)으로 이어감
+  function onLog({ page, total, note, quote, done }) {
+    if (page) logPage({ ...book, pages: total }, page, { note, quote })
+    setLogOpen(false)
+    if (done) {
+      setEditing(true)
+      setTimeout(() => document.querySelector('.review-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+    }
   }
 
   // 아직 완독 전인 책을 반납하면 완독 기록을 바로 열어 줌 (시작일 = 대출일, 완독일 = 오늘)
@@ -164,73 +163,58 @@ export default function BookDetail() {
       )}
 
       {editing ? (
-        <ReviewForm initial={mine} finished={!!mine} defaultStart={finishStart || reading?.startDate} onSave={onSave} onCancel={() => setEditing(false)} />
-      ) : mine ? (
-        <div className="card my-record">
-          <div className="my-record-head">
-            <span className="small">
-              완독 ✓ · {mine.startDate ? `${formatDate(mine.startDate)} ~ ` : ''}{formatDate(mine.date)}
-            </span>
-            <button className="text-btn" onClick={() => setEditing(true)}>
-              {mine.review || mine.quote ? '수정' : '한줄평 남기기'}
-            </button>
-          </div>
-          {mine.review && <p className="review-text">{mine.review}</p>}
-          {mine.quote && <blockquote>{mine.quote}</blockquote>}
-        </div>
+        <ReviewForm initial={mine} finished={!!mine} defaultStart={finishStart || reading?.startDate} logs={reading?.logs} onSave={onSave} onCancel={() => setEditing(false)} />
       ) : (
-        <div className="reading-area">
-          <div className="status-actions">
-            <button className={`btn ${logOpen ? 'active' : ''}`} onClick={() => setLogOpen((v) => !v)} aria-expanded={logOpen}>
-              읽는 중
-            </button>
-            <button className={`btn ${loanOpen ? 'active' : ''}`} onClick={() => setLoanOpen((v) => !v)} aria-expanded={loanOpen}>
-              대출
-            </button>
-            <button className="btn primary" onClick={() => setEditing(true)}>완독</button>
-          </div>
-          {loanOpen && (
-            <LoanForm
-              libraries={loanLibs}
-              onCancel={() => setLoanOpen(false)}
-              onSave={(loan) => {
-                addLoan(book, loan)
-                setLoanOpen(false)
-              }}
-            />
-          )}
-          {lastPage && <Progress page={lastPage} total={knownTotal} />}
-          {reading && (
-            <div className="start-date">
-              <span className="muted small">시작일</span>
-              <DateField value={reading.startDate || toDay(reading.logs?.at(-1)?.date)} max={toDay()} onChange={(day) => setReadingStart(id, day)} label="시작일" />
+        <>
+          {mine && (
+            <div className="card my-record">
+              <div className="my-record-head">
+                <span className="small">
+                  완독 ✓ · {mine.startDate ? `${formatDate(mine.startDate)} ~ ` : ''}{formatDate(mine.date)}
+                </span>
+                <button className="text-btn" onClick={() => setEditing(true)}>
+                  {mine.review || mine.quote ? '수정' : '한줄평 남기기'}
+                </button>
+              </div>
+              {mine.review && <p className="review-text">{mine.review}</p>}
+              {mine.quote && <blockquote>{mine.quote}</blockquote>}
             </div>
           )}
-          {logOpen && (
-            <form onSubmit={onLog} className="log-form">
-              <div className="page-input">
-                <input type="number" inputMode="numeric" min="1" max={knownTotal || undefined} value={page} onChange={(e) => setPage(e.target.value)} placeholder={lastPage ? String(lastPage) : '쪽'} aria-label="읽은 쪽수" autoFocus />
-                <span className="page-slash">/</span>
-                {knownTotal ? (
-                  <span className="page-total">{knownTotal}</span>
-                ) : (
-                  <input type="number" inputMode="numeric" min="1" value={totalInput} onChange={(e) => setTotalInput(e.target.value)} placeholder="전체" aria-label="전체 쪽수" />
-                )}
+          {/* 대출 · 기록. 기록 하나로: 쪽수 + 생각·필사, 마지막엔 다 읽었어요로 완독. 완독한 뒤에도 노트는 계속 남길 수 있음 */}
+          <div className="reading-area">
+            <div className="status-actions">
+              {!mine && (
+                <button className={`btn ${loanOpen ? 'active' : ''}`} onClick={() => (setLoanOpen((v) => !v), setLogOpen(false))} aria-expanded={loanOpen}>
+                  대출
+                </button>
+              )}
+              <button className={`btn ${logOpen ? 'active' : ''}`} onClick={() => (setLogOpen((v) => !v), setLoanOpen(false))} aria-expanded={logOpen}>
+                {mine ? '노트 남기기' : '기록'}
+              </button>
+            </div>
+            {loanOpen && (
+              <LoanForm
+                libraries={loanLibs}
+                onCancel={() => setLoanOpen(false)}
+                onSave={(loan) => {
+                  addLoan(book, loan)
+                  setLoanOpen(false)
+                }}
+              />
+            )}
+            {logOpen && (
+              <LogForm total={knownTotal} lastPage={lastPage} canFinish={!mine} onSubmit={onLog} onCancel={() => setLogOpen(false)} />
+            )}
+            {!mine && lastPage && <Progress page={lastPage} total={knownTotal} />}
+            {!mine && reading && (
+              <div className="start-date">
+                <span className="muted small">시작일</span>
+                <DateField value={reading.startDate || toDay(reading.logs?.at(-1)?.date)} max={toDay()} onChange={(day) => setReadingStart(id, day)} label="시작일" />
               </div>
-              <button className="btn primary">기록</button>
-            </form>
-          )}
-          {reading?.logs?.length > 1 && (
-            <ul className="page-history">
-              {reading.logs.slice(0, 5).map((l, i) => (
-                <li key={i}>
-                  <span>p.{l.page}</span>
-                  <span className="muted small">{formatDate(l.date)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+            )}
+            <ReadingNotes logs={reading?.logs} onRemove={(date) => removeLog(id, date)} />
+          </div>
+        </>
       )}
 
       {/* 완독·읽는 중·대출 기록이 하나라도 있으면 한 번에 지우기 */}

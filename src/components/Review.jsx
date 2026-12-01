@@ -2,14 +2,20 @@ import { useState } from 'react'
 import { formatDate, toDay, dayToIso } from '../lib/utils.js'
 import { DateField } from './DateField.jsx'
 
+const REVIEW_MAX = 80
+const QUOTE_MAX = 500
+
 // 완독 기록 입력: 읽은 기간 + 한줄평·사이버 필사(선택)
 // defaultStart: 읽는 중 기록의 시작일 (없으면 오늘)
-export function ReviewForm({ initial, finished, defaultStart, onSave, onCancel }) {
+// logs: 이 책에 남긴 쪽 기록 → 생각은 한줄평, 필사는 사이버 필사 칸 아래에서 골라 넣을 수 있음 (고른 뒤에도 고쳐 쓸 수 있음)
+export function ReviewForm({ initial, finished, defaultStart, logs = [], onSave, onCancel }) {
   const today = toDay()
   const [review, setReview] = useState(initial?.review || '')
   const [quote, setQuote] = useState(initial?.quote || '')
   const [start, setStart] = useState(initial?.startDate || defaultStart || today)
   const [end, setEnd] = useState(initial?.date ? toDay(initial.date) : today)
+  const notes = logs.filter((l) => l.note)
+  const quotes = logs.filter((l) => l.quote)
 
   function onSubmit(e) {
     e.preventDefault()
@@ -34,19 +40,40 @@ export function ReviewForm({ initial, finished, defaultStart, onSave, onCancel }
         <span className="field-label">
           한줄평 <span className="muted">(선택)</span>
         </span>
-        <input value={review} onChange={(e) => setReview(e.target.value)} maxLength={80} placeholder="이 책을 한 줄로 평가하기" />
+        <input value={review} onChange={(e) => setReview(e.target.value)} maxLength={REVIEW_MAX} placeholder="이 책을 한 줄로 평가하기" />
       </label>
+      <PickList items={notes} field="note" current={review} max={REVIEW_MAX} onPick={setReview} label="내 생각에서 고르기" />
       <label className="field">
         <span className="field-label">
           사이버 필사 <span className="muted">(선택)</span>
         </span>
-        <textarea value={quote} onChange={(e) => setQuote(e.target.value)} maxLength={200} rows={3} placeholder="기억하고 싶은 문장 옮겨 적기" />
+        <textarea value={quote} onChange={(e) => setQuote(e.target.value)} maxLength={QUOTE_MAX} rows={3} placeholder="기억하고 싶은 문장 옮겨 적기" />
       </label>
+      <PickList items={quotes} field="quote" current={quote} max={QUOTE_MAX} onPick={setQuote} label="내 필사에서 고르기" />
       <div className="form-actions">
         <button type="button" className="btn" onClick={onCancel}>취소</button>
         <button className="btn primary">{finished ? '저장' : '책장에 꽂기'}</button>
       </div>
     </form>
+  )
+}
+
+// 쪽 기록에서 골라 넣기: 누르면 입력칸에 채움 (칸 길이보다 길면 잘라서), 지금 칸과 같은 건 표시
+function PickList({ items, field, current, max, onPick, label }) {
+  if (!items.length) return null
+  return (
+    <div className="pick-list" role="group" aria-label={label}>
+      <span className="muted small">{label}</span>
+      {items.map((l) => {
+        const text = l[field].slice(0, max)
+        return (
+          <button type="button" key={l.date} className={`pick ${current === text ? 'on' : ''}`} onClick={() => onPick(text)}>
+            <span className="pick-page">p.{l.page}</span>
+            <span className="pick-text">{l[field]}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

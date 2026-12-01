@@ -38,7 +38,10 @@ export default function MyReading() {
   const towerRef = useRef(null)
   // 읽는 중: 최근에 기록한 순 (대출로 들어와서 쪽수 기록이 아직 없으면 시작일 기준)
   const lastTouch = (r) => r.logs?.[0]?.date || r.startDate || ''
-  const reading = Object.values(state.reading || {}).sort((x, y) => lastTouch(y).localeCompare(lastTouch(x)))
+  const done = new Set(state.finished.map((f) => f.id)) // 완독해도 노트 때문에 읽는 중 기록이 남아 있어서 빼고 보여 줌
+  const reading = Object.values(state.reading || {})
+    .filter((r) => !done.has(r.id))
+    .sort((x, y) => lastTouch(y).localeCompare(lastTouch(x)))
 
   // 목록 색 막대도 책장과 같은 세트 색으로
   const palette = findPalette(state.palette, state.color)

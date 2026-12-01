@@ -48,14 +48,14 @@ export function ReadingProvider({ children }) {
     // region: { sido: '11', dtl: '11180' } (dtl ''이면 시도 전체)
     setRegion: (region) => setState((s) => ({ ...s, region })),
 
-    // record: { review, quote, startDate, date } — 완독하면 읽는 중 목록에서 빠짐
+    // record: { review, quote, startDate, date }
+    // 완독해도 읽는 중 기록(쪽마다 남긴 생각·필사)은 남겨 둠. 읽는 중 목록에서는 완독한 책을 빼고 보여 줌
     addFinished: (book, record = {}) =>
       setState((s) =>
         s.finished.some((f) => f.id === book.id)
           ? s
           : {
               ...s,
-              reading: Object.fromEntries(Object.entries(s.reading).filter(([k]) => k !== book.id)),
               finished: [
                 ...s.finished,
                 {
@@ -74,7 +74,8 @@ export function ReadingProvider({ children }) {
     updateFinished: (id, patch) =>
       setState((s) => ({ ...s, finished: s.finished.map((f) => (f.id === id ? { ...f, ...patch } : f)) })),
 
-    logPage: (book, page) =>
+    // extra: { note, quote } 그 쪽에서 남긴 생각·필사 (있을 때만 저장)
+    logPage: (book, page, extra = {}) =>
       setState((s) => ({
         ...s,
         reading: {
@@ -85,10 +86,19 @@ export function ReadingProvider({ children }) {
             cover: book.cover || s.reading[book.id]?.cover || null,
             coverColor: book.coverColor || colorFromId(book.id),
             startDate: s.reading[book.id]?.startDate || toDay(),
-            logs: [{ page, date: new Date().toISOString() }, ...(s.reading[book.id]?.logs || [])],
+            logs: [
+              { page, date: new Date().toISOString(), ...(extra.note ? { note: extra.note } : {}), ...(extra.quote ? { quote: extra.quote } : {}) },
+              ...(s.reading[book.id]?.logs || []),
+            ],
           },
         },
       })),
+
+    // 쪽 기록 하나 지우기 (기록 시각으로 찾음)
+    removeLog: (id, date) =>
+      setState((s) =>
+        s.reading[id] ? { ...s, reading: { ...s.reading, [id]: { ...s.reading[id], logs: s.reading[id].logs.filter((l) => l.date !== date) } } } : s
+      ),
 
     // 읽는 중 시작일 직접 수정
     setReadingStart: (id, startDate) =>

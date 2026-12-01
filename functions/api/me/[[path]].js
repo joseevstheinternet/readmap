@@ -6,13 +6,14 @@
 // POST   /api/me/link      다른 기기 연결 코드 만들기 → { code, expiresAt } (10분, 한 번만)
 // POST   /api/me/link/claim  { code } 코드 입력한 기기에 같은 계정의 새 토큰 발급 → { id, token } (인증 불필요)
 // 인증: Authorization: Bearer <id>.<token>
-import { SCHEMA } from '../../_schema.js'
+import { MIGRATIONS, SCHEMA } from '../../_schema.js'
 import { json } from '../../_shared.js'
 
 let schemaReady = false // 같은 워커 안에서는 테이블 확인을 한 번만
 async function ensureSchema(db) {
   if (schemaReady) return
   await db.batch(SCHEMA.map((sql) => db.prepare(sql)))
+  for (const sql of MIGRATIONS) await db.prepare(sql).run().catch(() => {}) // duplicate column이면 이미 적용된 것
   schemaReady = true
 }
 
@@ -52,13 +53,14 @@ async function loadAll(db, uid) {
     db.prepare('SELECT color, palette, mode, region_sido, region_dtl FROM users WHERE id = ?').bind(uid),
     db.prepare('SELECT * FROM finished WHERE user_id = ? ORDER BY finish_date').bind(uid),
     db.prepare('SELECT * FROM reading WHERE user_id = ?').bind(uid),
-    db.prepare('SELECT book_id, page, logged_at FROM reading_logs WHERE user_id = ? ORDER BY logged_at DESC').bind(uid),
+    db.prepare('SELECT book_id, page, logged_at, note, quote FROM reading_logs WHERE user_id = ? ORDER BY logged_at DESC').bind(uid),
     db.prepare('SELECT * FROM libraries WHERE user_id = ? ORDER BY position').bind(uid),
     db.prepare('SELECT * FROM loans WHERE user_id = ? ORDER BY loan_date').bind(uid),
   ])
   const u = user.results[0] || {}
   const logsByBook = {}
-  for (const l of logs.results) (logsByBook[l.book_id] ||= []).push({ page: l.page, date: l.logged_at })
+  // 앱과 같은 모양(생각·필사는 있을 때만)이어야 동기화 비교가 맞음
+  for (const l of logs.results) (logsByBook[l.book_id] ||= []).push({ page: l.page, date: l.logged_at, ...(l.note ? { note: l.note } : {}), ...(l.quote ? { quote: l.quote } : {}) })
   return {
     settings: {
       color: u.color || null,
@@ -130,7 +132,11 @@ function syncStatements(db, uid, body) {
     // 쪽수 기록은 통째로 바꿈 (책 한 권 기록이라 많지 않음)
     st.push(db.prepare('DELETE FROM reading_logs WHERE user_id = ? AND book_id = ?').bind(uid, id))
     for (const l of list(r.logs, 1000)) {
-      st.push(db.prepare('INSERT INTO reading_logs (user_id, book_id, page, logged_at) VALUES (?, ?, ?, ?)').bind(uid, id, int(l.page) ?? 0, str(l.date, 30) || now()))
+      st.push(
+        db
+          .prepare('INSERT INTO reading_logs (user_id, book_id, page, logged_at, note, quote) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(uid, id, int(l.page) ?? 0, str(l.date, 30) || now(), str(l.note, 300) || null, str(l.quote, 500) || null)
+      )
     }
   }
   for (const id of list(body.reading?.remove)) {

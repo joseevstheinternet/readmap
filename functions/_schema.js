@@ -37,7 +37,9 @@ export const SCHEMA = [
     user_id TEXT NOT NULL,
     book_id TEXT NOT NULL,
     page INTEGER NOT NULL,
-    logged_at TEXT NOT NULL
+    logged_at TEXT NOT NULL,
+    note TEXT,
+    quote TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS reading_logs_book ON reading_logs (user_id, book_id)`,
   // 자주 가는 도서관
@@ -73,4 +75,10 @@ export const SCHEMA = [
     user_id TEXT NOT NULL,
     expires_at TEXT NOT NULL
   )`,
+]
+
+// 이미 있는 테이블에 칸 추가 (이미 있으면 에러 → 무시)
+export const MIGRATIONS = [
+  'ALTER TABLE reading_logs ADD COLUMN note TEXT', // 쪽마다 남긴 생각
+  'ALTER TABLE reading_logs ADD COLUMN quote TEXT', // 쪽마다 남긴 필사
 ]
