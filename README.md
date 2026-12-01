@@ -25,7 +25,8 @@
 
 - React 18, Vite, React Router
 - Cloudflare Pages + Functions + D1 (SQLite)
-- Capacitor 8 (Android, 알림·공유·파일·사진·앱 아이콘 플러그인)
+- Capacitor 8 (Android·iOS, 알림·공유·파일·사진·진동·앱 아이콘 플러그인)
+- Codemagic (iOS 클라우드 빌드 → TestFlight)
 - html-to-image (영수증·책장 이미지)
 
 ## 실행
@@ -35,27 +36,14 @@ npm install
 npm run dev
 ```
 
-- 기본은 목업 데이터 (상단 검은 띠 표시)
-- 실제 API: `.env.example` → `.env` 복사, `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `NL_CERT_KEY` 입력 후 재시작
-- 서버 저장까지 로컬 확인: `npm run dev:api` → http://localhost:8788
-  - 처음 한 번 `npm i -D wrangler`, 인증키는 `.dev.vars`에 (`.env`의 두 키 복사)
-  - 로컬 D1은 `.wrangler/` (실제 DB와 별개), 코드 고치면 다시 실행
+- 기본은 목업 데이터 (상단 검은 띠 표시), 키 없이 바로 확인 가능
+- 실제 API·서버 저장·앱 빌드·배포는 [docs/build.md](docs/build.md)
 
-## 앱 빌드 (Android)
+## 빌드·배포 구조
 
-- 준비: Node 22+, Android Studio (SDK Android 16 / API 36, Gradle JDK 21)
-- 웹 바꾼 뒤 매번: `npm run app` (= `vite build && cap sync`) → Android Studio에서 ▶
-- 처음 한 번: `npx cap open android`
-- 앱에서는 API를 `https://readmap.pages.dev`로 보냄 (`src/api/base.js`, 다른 서버는 `VITE_API_ORIGIN`). 서버는 `functions/_middleware.js`에서 앱 출처만 CORS 허용
-- 서버(functions) 바꾼 기능은 **푸시해서 배포된 뒤** 앱에서 확인
-- appId `com.josee.readmap` (바꾸면 다른 앱이 됨)
-
-## 배포 (Cloudflare Pages)
-
-- Build `npm run build`, output `dist`
-- 환경변수: `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `NL_CERT_KEY`
-- 바인딩: D1 데이터베이스를 변수 이름 `DB`로
-- 테이블은 `functions/_schema.js`, 첫 요청 때 없으면 만들고 새 칸은 `MIGRATIONS`로 추가
+- 웹: GitHub 푸시 → Cloudflare Pages 자동 배포 (Functions + D1)
+- Android: 같은 웹 빌드를 Capacitor로 감싸 Android Studio에서 빌드
+- iOS: 맥 없이 Codemagic 클라우드에서 빌드·서명 → TestFlight
 
 ## 기능별 메모
 
@@ -64,13 +52,13 @@ npm run dev
 - **대출**: 정보나루엔 개인 대출 내역이 없어 직접 입력. 기본 +14일, 연장 +7일. 반납하면 완독 기록으로 이어짐
 - **반납 알림**: 반납 전날·당일 9시 (`src/lib/notify.js`, 앱에서만). 대출 바뀔 때마다 다시 예약. 테스트 버튼은 `SHOW_ALERT_TEST`
 - **영수증**: 앱은 저장(사진첩 READMAP 앨범)·공유(기기 공유 창), 웹은 다운로드·웹 공유
-- **앱 아이콘**: 세트 칩 31개(배경색 + 글자색 원 60%). 나의 색 > '앱 아이콘에도 적용' (안드로이드, 바꾸면 앱 재시작). 리소스는 `android/app/src/main/res`, alias는 `AndroidManifest.xml`
+- **앱 아이콘**: 세트 칩 31개(배경색 + 글자색 원 60%). 나의 색 > '앱 아이콘에도 적용' (안드로이드는 바꾸면 앱 재시작, iOS는 시스템 알림). 안드로이드 리소스 `android/app/src/main/res` + alias `AndroidManifest.xml`, iOS `ios/App/App/Assets.xcassets/Icon_*`
 - **실행 화면**: 보르도 + 크림색 원 스플래시 → 원이 커지며 세트 배경색으로 덮고 앱 등장 (`index.html`, `src/main.jsx`, 앱에서만)
 - **검색**: 제목·저자 / 키워드 전환, 책 상세 키워드 누르면 키워드 검색. 최근 검색어 10개(기기에만)
 - **바코드 검색**: 검색칸 바코드 아이콘 → 뒤 카메라로 ISBN(EAN-13) 읽고 책 상세로. BarcodeDetector 있으면 그걸, 없으면 zxing. 직접 입력(10·13자리) 가능. 안드로이드는 CAMERA 권한
 - **기록 삭제**: 책 상세 '이 책 기록 삭제', 나의 독서 > 기록 관리 '모든 기록 삭제'(서버 계정까지)
 - **개인정보처리방침**: `/privacy` (스토어 등록 주소), 문의 `buny.zip+readmap@gmail.com`
-- **안드로이드 뒤로가기**: 이전 화면, 홈에서는 두 번 누르면 백그라운드로
+- **뒤로가기**: 안드로이드는 이전 화면, 홈에서는 두 번 누르면 백그라운드로. iOS는 화면 왼쪽 끝 밀기. 책 상세엔 뒤로 버튼 없이 하단바가 들어온 탭 유지
 
 ## 구조
 
@@ -107,11 +95,13 @@ functions/
   api/me/[[path]].js   기록 API
   api/library/         정보나루 프록시
 android/               Capacitor 안드로이드 프로젝트
+ios/                   Capacitor iOS 프로젝트 (SPM)
+docs/build.md          실행·빌드·배포 자세히
 ```
 
 ## TODO
 
-- [ ] iOS (빌드 환경, 사진 권한 문구, 세트별 아이콘 이미지)
+- [ ] iOS: App Store Connect 앱 등록, Codemagic 첫 빌드 → TestFlight 확인
 - [ ] Google Play 비공개 테스트 (12명 14일) → 출시
 - [ ] 타 사용자 기록은 아직 목업
 - [ ] 정보나루 응답 필드 매핑(`toBook`) 실제 응답으로 검증
