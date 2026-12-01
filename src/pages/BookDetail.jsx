@@ -16,7 +16,7 @@ import { DateField } from '../components/DateField.jsx'
 export default function BookDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { state, addFinished, updateFinished, logPage, setReadingStart, toggleLibrary, addLoan } = useReading()
+  const { state, addFinished, updateFinished, logPage, setReadingStart, toggleLibrary, addLoan, removeBook } = useReading()
   const [book, setBook] = useState(null)
   const [libs, setLibs] = useState(null)
   const [recs, setRecs] = useState(null)
@@ -230,6 +230,20 @@ export default function BookDetail() {
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {/* 완독·읽는 중·대출 기록이 하나라도 있으면 한 번에 지우기 */}
+      {!editing && (mine || reading || (state.loans || []).some((l) => l.bookId === id)) && (
+        <div className="record-delete">
+          <button
+            className="text-btn danger"
+            onClick={() => {
+              if (window.confirm('이 책의 완독·읽는 중·대출 기록을 모두 삭제합니다. 되돌릴 수 없습니다.')) removeBook(id)
+            }}
+          >
+            이 책 기록 삭제
+          </button>
         </div>
       )}
 

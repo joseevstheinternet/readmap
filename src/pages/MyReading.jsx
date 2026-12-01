@@ -27,7 +27,7 @@ const filters = [
 const VIEWS = [['tower', '책장'], ['calendar', '캘린더']]
 
 export default function MyReading() {
-  const { state, setColor, setRegion, setMode, fillSample, clearSample, removeFinished, toggleLibrary } = useReading()
+  const { state, setColor, setRegion, setMode, fillSample, clearSample, removeFinished, toggleLibrary, sync } = useReading()
   const hasSample = state.finished.some(isSample)
   // 실제 모드에선 진짜 인기 대출 책으로 샘플을 만들어야 눌렀을 때 책 상세가 열림
   const loadSample = () => (USE_MOCK ? fillSample() : getPopularBooks().then((books) => fillSample(books)).catch(() => {}))
@@ -199,6 +199,8 @@ export default function MyReading() {
         <DeviceLink />
       </section>
 
+      <DeleteAll deleteAll={sync.deleteAll} linked={sync.available} />
+
       {SHOW_ALERT_TEST && Capacitor.isNativePlatform() && <AlertTest />}
     </>
   )
@@ -257,5 +259,35 @@ function IconApply({ paletteId, color }) {
         {same ? '앱 아이콘에 적용됨' : '앱 아이콘에도 적용'}
       </button>
     </div>
+  )
+}
+
+// 모든 기록 삭제 + 개인정보처리방침 링크 (스토어 필수)
+function DeleteAll({ deleteAll, linked }) {
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    const extra = linked ? ' 기기 연결로 함께 쓰는 다른 기기의 기록도 삭제됩니다.' : ''
+    if (!window.confirm(`이 기기와 서버에 저장된 모든 기록을 삭제합니다.${extra} 되돌릴 수 없습니다.`)) return
+    setBusy(true)
+    try {
+      await deleteAll()
+      window.scrollTo(0, 0)
+    } catch {
+      window.alert('서버에 연결하지 못해 삭제하지 않았습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="data-section">
+      <h2>기록 관리</h2>
+      <p className="muted small">다 읽은 책, 읽는 중, 대출, 자주 가는 도서관, 색·지역 설정을 모두 지우고 처음 상태로 돌아갑니다.</p>
+      <button className="btn danger" onClick={run} disabled={busy}>
+        {busy ? '삭제하는 중' : '모든 기록 삭제'}
+      </button>
+      <p className="small">
+        <Link to="/privacy" className="muted">개인정보처리방침</Link>
+      </p>
+    </section>
   )
 }

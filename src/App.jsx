@@ -14,6 +14,7 @@ import Home from './pages/Home.jsx'
 import Search from './pages/Search.jsx'
 import BookDetail from './pages/BookDetail.jsx'
 import MyReading from './pages/MyReading.jsx'
+import Privacy from './pages/Privacy.jsx'
 
 const tabs = [
   { to: '/', label: '홈', Icon: HomeIcon, end: true },
@@ -38,6 +39,7 @@ export default function App() {
 
 function Shell() {
   const { state } = useReading()
+  const { pathname } = useLocation()
   useApplyTheme()
   const exitHint = useBackButton()
   // 대출이 바뀔 때마다 반납 알림을 다시 잡음 (앱에서만)
@@ -59,6 +61,7 @@ function Shell() {
           <Route path="/book/:id" element={<BookDetail />} />
           <Route path="/ai" element={<Navigate to="/search" replace />} />
           <Route path="/me" element={<MyReading />} />
+          <Route path="/privacy" element={<Privacy />} />
         </Routes>
       </main>
       <nav className="tabbar">
@@ -70,7 +73,7 @@ function Shell() {
         ))}
       </nav>
       {exitHint && <div className="app-toast" role="status">한 번 더 누르면 종료됩니다</div>}
-      {!state.color && <ColorOnboarding />}
+      {!state.color && pathname !== '/privacy' && <ColorOnboarding />} {/* 방침은 스토어 심사용 주소라 색 고르기 없이 바로 */}
     </div>
   )
 }

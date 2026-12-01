@@ -96,6 +96,13 @@ export function ReadingProvider({ children }) {
 
     removeFinished: (id) => setState((s) => ({ ...s, finished: s.finished.filter((f) => f.id !== id) })),
 
+    // 책 한 권의 기록 전부 (완독·읽는 중·대출)
+    removeBook: (id) =>
+      setState((s) => {
+        const { [id]: _, ...reading } = s.reading
+        return { ...s, finished: s.finished.filter((f) => f.id !== id), reading, loans: (s.loans || []).filter((l) => l.bookId !== id) }
+      }),
+
     toggleLibrary: (lib) =>
       setState((s) =>
         s.libraries.some((l) => l.code === lib.code)
@@ -265,9 +272,21 @@ function useServerSync(state, setState) {
     return () => clearTimeout(timer)
   }, [state, retry, off])
 
-  // 3) 기기 연결
+  // 3) 기기 연결 / 모든 기록 삭제
   return {
     available: !off,
+    // 서버 계정(연결된 기기 기록 포함)과 이 기기 기록을 모두 지우고 처음 상태로
+    // 서버 삭제가 실패하면 이 기기 기록도 그대로 두고 에러를 던짐 (반쯤 지워진 상태 방지)
+    deleteAll: async () => {
+      const acc = account.current || getAccount()
+      if (!off && acc) await deleteMe(acc)
+      forgetAccount()
+      pending(false)
+      account.current = null
+      synced.current = null
+      setState(initial)
+      if (!off) setRetry((n) => n + 1) // 빈 새 계정으로 다시 시작
+    },
     // 이 기기 계정으로 연결 코드 만들기 → { code, expiresAt }
     createCode: () => {
       if (off || !account.current) return Promise.reject(new Error('not_ready'))
