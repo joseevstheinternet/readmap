@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { searchBooks, searchByKeyword, searchLibraries, getRegions } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
-import { StarButton, OpenBadge, SearchIcon, ArrowIcon } from '../components/Icons.jsx'
+import { StarButton, OpenBadge, SearchIcon, ArrowIcon, BarcodeIcon } from '../components/Icons.jsx'
+import { BarcodeScanner } from '../components/BarcodeScanner.jsx'
 import { useNow } from '../lib/useNow.js'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
 import { Select } from '../components/Select.jsx'
@@ -40,6 +41,15 @@ function BookSearch({ params, setParams }) {
   const pane = usePaneClass(MODES, by) // 결과도 책/도서관 탭처럼 방향 따라 슉
   const [recent, setRecent] = useState(loadRecent)
   const [text, setText] = useState(q) // 입력칸 글자 (x 버튼 보이려고 직접 관리)
+  const navigate = useNavigate()
+  // 바코드 화면은 주소(scan=1)로 열어서 안드로이드 뒤로가기로도 닫히게
+  const scanning = params.get('scan') === '1'
+  const openScan = () => setParams({ ...Object.fromEntries(params), scan: '1' })
+  const closeScan = () => {
+    const next = Object.fromEntries(params)
+    delete next.scan
+    setParams(next, { replace: true })
+  }
   const inputRef = useRef(null)
   useEffect(() => setText(q), [q])
 
@@ -65,10 +75,18 @@ function BookSearch({ params, setParams }) {
 
   return (
     <>
+      {/* 찾으면 바로 책 상세로 (바코드 화면은 기록에서 빼고 이동) */}
+      {scanning && <BarcodeScanner onClose={closeScan} onFound={(isbn) => navigate(`/book/${isbn}`, { replace: true })} />}
       <form onSubmit={onSubmit} className="searchbar">
         <div className="search-field">
           <input ref={inputRef} name="q" value={text} onChange={(e) => setText(e.target.value)} placeholder={by === 'keyword' ? '키워드로 검색' : '책 제목, 저자로 검색'} autoFocus />
           {/* 지우면 검색 전 화면(최근 검색어)으로 돌아가고 바로 다시 입력할 수 있게 */}
+          {/* 비어 있으면 바코드로 찾기, 글자가 있으면 지우기 */}
+          {!text && (
+            <button type="button" className="search-scan" aria-label="책 바코드로 찾기" onClick={openScan}>
+              <BarcodeIcon size={22} />
+            </button>
+          )}
           {text && (
             <button
               type="button"

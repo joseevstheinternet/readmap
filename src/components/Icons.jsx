@@ -87,6 +87,15 @@ export const ArrowIcon = ({ left, size = 14, ...props }) => (
   </LineIcon>
 )
 
+// 바코드: 모서리 괄호 + 굵기 다른 세로줄
+export const BarcodeIcon = (props) => (
+  <LineIcon {...props}>
+    <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" />
+    <path d="M8 8.5v7M10.5 8.5v7M14 8.5v7M16 8.5v7" />
+    <path d="M12.2 8.5v7" strokeWidth="1.1" />
+  </LineIcon>
+)
+
 export const SaveIcon = (props) => (
   <LineIcon {...props}>
     <path d="M12 4v11" />
