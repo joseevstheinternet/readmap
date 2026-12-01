@@ -1,3 +1,6 @@
+/* 안드로이드에서 누를 때 생기는 파란 박스(탭 하이라이트) 끔. 누른 느낌은 각 버튼 :active로 */
+* { -webkit-tap-highlight-color: transparent; }
+
 :root {
   --bg: #f6f1e7;
   --paper: #fffdf8;

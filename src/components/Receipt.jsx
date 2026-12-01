@@ -116,7 +116,7 @@ export function Receipt({ book, record, nthYear, total, onClose }) {
           <p className="rc-line" />
           <Row label="읽은 기간" value={`${formatDate(record.startDate)} ~ ${formatDate(end).slice(5)}`} />
           <Row label="걸린 날" value={`${days(record.startDate, end)}일`} />
-          {book.pages && <Row label="쪽수" value={`${book.pages}쪽`} />}
+          {book.pages && <Row label="페이지" value={`${book.pages}p`} />}
           <Row label={`${end.getFullYear()}년`} value={`${nthYear}번째 책`} />
           <Row label="지금까지" value={`${total}권`} />
           {(record.review || record.quote) && <p className="rc-line" />}

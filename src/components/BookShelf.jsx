@@ -197,7 +197,7 @@ const ShelfSvg = forwardRef(function ShelfSvg({ books, bg, ink, muted }, ref) {
         READMAP
       </text>
       <text x={pad} y={H - 22} fontSize="11" fill={muted || '#7a7266'} fontFamily={font}>
-        {books.length}권 · {pages.toLocaleString()}쪽
+        {books.length}권 · {pages.toLocaleString()}p
       </text>
     </svg>
   )

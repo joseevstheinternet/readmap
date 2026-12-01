@@ -104,7 +104,7 @@ export function Progress({ page, total }) {
     <div className="progress">
       <div className="progress-text">
         <b>p.{page}</b>
-        {total ? <span className="muted small"> / {total}쪽 · {pct}%</span> : <span className="muted small">까지 읽음</span>}
+        {total ? <span className="muted small"> / p.{total} · {pct}%</span> : <span className="muted small">까지 읽음</span>}
       </div>
       {pct !== null && (
         <div className="bar"><i style={{ width: `${pct}%` }} /></div>

@@ -22,8 +22,8 @@ export function LogForm({ total, lastPage, canFinish, onSubmit, onCancel }) {
     const n = Number(page)
     const body = text.trim()
     const needPage = !done || body // 생각·필사는 어느 쪽인지 있어야 해서 쪽수 필요
-    if (needPage && (!n || n < 1)) return setWarn('쪽수를 입력해 주세요.')
-    if (n && max && n > max) return setWarn(`전체 ${max}쪽보다 클 수 없습니다.`)
+    if (needPage && (!n || n < 1)) return setWarn('몇 p.까지 읽었는지 입력해 주세요.')
+    if (n && max && n > max) return setWarn(`전체 p.${max}보다 클 수 없습니다.`)
     onSubmit({ page: n || null, total: max, note: kind === 'note' ? body : '', quote: kind === 'quote' ? body : '', done: canFinish && done })
   }
 
@@ -32,7 +32,7 @@ export function LogForm({ total, lastPage, canFinish, onSubmit, onCancel }) {
   return (
     <form className="card review-form log-card" onSubmit={submit}>
       <div className="page-input">
-        <input type="number" inputMode="numeric" min="1" max={max || undefined} value={page} onChange={(e) => (setPage(e.target.value), setWarn(''))} placeholder={lastPage ? String(lastPage) : '쪽'} aria-label="읽은 쪽수" autoFocus />
+        <input type="number" inputMode="numeric" min="1" max={max || undefined} value={page} onChange={(e) => (setPage(e.target.value), setWarn(''))} placeholder={lastPage ? `p.${lastPage}` : 'p.'} aria-label="읽은 쪽수" />
         <span className="page-slash">/</span>
         {total ? (
           <span className="page-total">{total}</span>
@@ -44,7 +44,6 @@ export function LogForm({ total, lastPage, canFinish, onSubmit, onCancel }) {
       <div className="log-kinds">
         <button type="button" className={`chip ${kind === 'note' ? 'on' : ''}`} onClick={() => pick('note')} aria-pressed={kind === 'note'}>생각</button>
         <button type="button" className={`chip ${kind === 'quote' ? 'on' : ''}`} onClick={() => pick('quote')} aria-pressed={kind === 'quote'}>필사</button>
-        <span className="muted small">선택</span>
       </div>
       {kind && (
         <textarea
@@ -52,7 +51,7 @@ export function LogForm({ total, lastPage, canFinish, onSubmit, onCancel }) {
           onChange={(e) => setText(e.target.value)}
           maxLength={kind === 'note' ? 300 : 500}
           rows={3}
-          placeholder={kind === 'note' ? '이 쪽에서 든 생각' : '기억하고 싶은 문장 옮겨 적기'}
+          placeholder={kind === 'note' ? '이 페이지에서 든 생각' : '기억하고 싶은 문장 옮겨 적기'}
           aria-label={kind === 'note' ? '생각' : '필사'}
         />
       )}

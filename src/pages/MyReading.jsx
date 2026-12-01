@@ -101,7 +101,7 @@ export default function MyReading() {
             <BookShelf books={books} palette={palette} exclude={state.color} exportRef={towerRef} bg={theme.bg} ink={theme.point} muted={theme.muted} />
             <div className="stats">
               <div><b>{books.length}</b><span>권</span></div>
-              <div><b>{totalPages.toLocaleString()}</b><span>쪽</span></div>
+              <div><b>{totalPages.toLocaleString()}</b><span>p</span></div>
               <div><b>{widthCm}</b><span>cm 너비</span></div>
             </div>
             <button className="btn full" onClick={() => exportSvgAsPng(towerRef.current, 'readmap-책장.png')}>
@@ -144,7 +144,7 @@ export default function MyReading() {
                 <span className="spine" style={{ background: spineColor(r) }} />
                 <div className="finished-body">
                   <Link to={`/book/${r.id}`}>{r.title}</Link>
-                  {r.logs?.[0] ? <Progress page={r.logs[0].page} total={r.pages} /> : <span className="muted small">아직 쪽수 기록 전</span>}
+                  {r.logs?.[0] ? <Progress page={r.logs[0].page} total={r.pages} /> : <span className="muted small">아직 p. 기록 전</span>}
                 </div>
               </li>
             ))}

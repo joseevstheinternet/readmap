@@ -132,7 +132,7 @@ export default function BookDetail() {
           </h1>
           {book.subtitle && <p className="detail-subtitle">{book.subtitle}</p>}
           <p className="muted small">
-            {[book.publisher, book.year, book.pages && `${book.pages}쪽`].filter(Boolean).join(' · ')}
+            {[book.publisher, book.year, book.pages && `${book.pages}p`].filter(Boolean).join(' · ')}
           </p>
           {book.loanCount > 0 && <p className="small">도서관 대출 {book.loanCount.toLocaleString()}회</p>}
         </div>

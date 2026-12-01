@@ -79,8 +79,9 @@ function BookSearch({ params, setParams }) {
       {scanning && <BarcodeScanner onClose={closeScan} onFound={(isbn) => navigate(`/book/${isbn}`, { replace: true })} />}
       <form onSubmit={onSubmit} className="searchbar">
         <div className="search-field">
-          <input ref={inputRef} name="q" value={text} onChange={(e) => setText(e.target.value)} placeholder={by === 'keyword' ? '키워드로 검색' : '책 제목, 저자로 검색'} autoFocus />
+          <input ref={inputRef} name="q" value={text} onChange={(e) => setText(e.target.value)} placeholder={by === 'keyword' ? '키워드로 검색' : '책 제목, 저자로 검색'} autoFocus={!q} />
           {/* 지우면 검색 전 화면(최근 검색어)으로 돌아가고 바로 다시 입력할 수 있게 */}
+          {/* 입력칸은 검색어 없이 들어왔을 때만 자동 포커스 (키워드 눌러 결과로 바로 오면 키보드 안 올림) */}
           {/* 비어 있으면 바코드로 찾기, 글자가 있으면 지우기 */}
           {!text && (
             <button type="button" className="search-scan" aria-label="책 바코드로 찾기" onClick={openScan}>
