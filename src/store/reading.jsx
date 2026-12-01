@@ -1,7 +1,6 @@
 // 나의 독서 상태. 이 기기(localStorage)에 먼저 저장하고, 바뀐 것만 서버(D1)에도 올림
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { addDays, colorFromId, toDay } from '../lib/utils.js'
-import { sampleFinished } from '../data/mock.js'
 import { USE_MOCK } from '../api/library.js'
 import {
   EMPTY, SyncOff, claimLinkCode, createLinkCode, deleteMe, diff, fetchMe, forgetAccount, getAccount, pushChanges, register, saveAccount, toSyncable,
@@ -18,13 +17,13 @@ const initial = { color: null, palette: null, region: null, mode: 'auto', finish
 
 function load() {
   try {
-    return { ...initial, ...JSON.parse(localStorage.getItem(KEY)) }
+    const saved = { ...initial, ...JSON.parse(localStorage.getItem(KEY)) }
+    // 예전 '샘플로 미리보기'로 넣은 책이 남아 있으면 정리 (서버에 올라가지 않게)
+    return { ...saved, finished: saved.finished.filter((f) => !f.sample) }
   } catch {
     return initial
   }
 }
-
-export const isSample = (f) => f.sample || /^b\d{2}$/.test(f.id)
 
 const ReadingContext = createContext(null)
 
@@ -148,9 +147,7 @@ export function ReadingProvider({ children }) {
     updateLoan: (id, patch) => setState((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
     removeLoan: (id) => setState((s) => ({ ...s, loans: s.loans.filter((l) => l.id !== id) })),
 
-    fillSample: (books) => setState((s) => ({ ...s, finished: sampleFinished(books) })),
     // 샘플 기록만 지움 (예전 목업 샘플은 b01 같은 id로 구분)
-    clearSample: () => setState((s) => ({ ...s, finished: s.finished.filter((f) => !isSample(f)) })),
   }
 
   return <ReadingContext.Provider value={{ state, ...actions, sync }}>{children}</ReadingContext.Provider>
@@ -186,7 +183,7 @@ function withServer(s, server) {
     palette: st.palette ?? s.palette,
     mode: st.mode || s.mode,
     region: st.region ?? s.region,
-    finished: [...server.finished, ...s.finished.filter(isSample)],
+    finished: server.finished,
     reading: server.reading,
     libraries: server.libraries,
     loans: server.loans || [],
@@ -207,7 +204,7 @@ function mergeInto(s, server) {
   }
 }
 
-const serverShape = (server) => toSyncable({ ...server.settings, ...server }, isSample)
+const serverShape = (server) => toSyncable({ ...server.settings, ...server })
 
 function useServerSync(state, setState) {
   const synced = useRef(null) // 서버와 마지막으로 맞춘 모양 (null = 아직 연결 전)
@@ -265,7 +262,7 @@ function useServerSync(state, setState) {
   // 2) 바뀔 때마다 차이만 올림
   useEffect(() => {
     if (off || !synced.current || !account.current) return
-    const next = toSyncable(state, isSample)
+    const next = toSyncable(state)
     const changes = diff(synced.current, next)
     if (!changes) return pending(false)
     pending(true)
@@ -316,7 +313,7 @@ function useServerSync(state, setState) {
       const merged = mergeInto(state, server)
       setState(merged)
       if (old && old.id !== next.id) deleteMe(old).catch(() => {}) // 이 기기가 쓰던 예전 계정은 정리
-      return merged.finished.filter((f) => !isSample(f)).length
+      return merged.finished.length
     },
   }
 }

@@ -59,7 +59,7 @@ npm run dev
 
 ## 기능별 메모
 
-- **기록 저장 (D1)**: users, devices, link_codes, link_attempts, finished, reading, reading_logs(쪽·생각·필사), libraries, loans. 예시 기록(샘플)은 안 올림
+- **기록 저장 (D1)**: users, devices, link_codes, link_attempts, finished, reading, reading_logs(쪽·생각·필사), libraries, loans
 - **기록 흐름**: 책 상세 [대출] [기록]. 기록 = 쪽수 + 생각/필사(선택), 마지막 쪽이면 '다 읽었어요' 자동 체크 → 완독(기간·한줄평, 내 생각·필사에서 골라 넣기) → 영수증. 완독 후에도 독서 노트 유지
 - **대출**: 정보나루엔 개인 대출 내역이 없어 직접 입력. 기본 +14일, 연장 +7일. 반납하면 완독 기록으로 이어짐
 - **반납 알림**: 반납 전날·당일 9시 (`src/lib/notify.js`, 앱에서만). 대출 바뀔 때마다 다시 예약. 테스트 버튼은 `SHOW_ALERT_TEST`

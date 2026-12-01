@@ -61,10 +61,10 @@ export const pushChanges = (account, changes) => request('/sync', { account, met
 
 // ── 바뀐 것 찾기 ──
 // 서버에 올리는 모양: 설정 + 책/도서관을 id로 찾기 쉽게 (예시 기록은 이 기기에만 두고 안 올림)
-export function toSyncable(state, isSample) {
+export function toSyncable(state) {
   return {
     settings: { color: state.color, palette: state.palette, mode: state.mode, region: state.region },
-    finished: Object.fromEntries(state.finished.filter((f) => !isSample(f)).map((f) => [f.id, f])),
+    finished: Object.fromEntries(state.finished.map((f) => [f.id, f])),
     reading: state.reading,
     libraries: Object.fromEntries(state.libraries.map((l, position) => [l.code, { ...l, position }])),
     loans: Object.fromEntries((state.loans || []).map((l) => [l.id, l])),

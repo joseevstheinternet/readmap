@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useReading, isSample } from '../store/reading.jsx'
-import { getPopularBooks, USE_MOCK } from '../api/library.js'
+import { useReading } from '../store/reading.jsx'
 import { BookShelf } from '../components/BookShelf.jsx'
 import { ReadingCalendar } from '../components/ReadingCalendar.jsx'
 import { Progress } from '../components/Review.jsx'
@@ -27,10 +26,8 @@ const filters = [
 const VIEWS = [['tower', '책장'], ['calendar', '캘린더']]
 
 export default function MyReading() {
-  const { state, setColor, setRegion, setMode, fillSample, clearSample, removeFinished, toggleLibrary, sync } = useReading()
-  const hasSample = state.finished.some(isSample)
+  const { state, setColor, setRegion, setMode, removeFinished, toggleLibrary, sync } = useReading()
   // 실제 모드에선 진짜 인기 대출 책으로 샘플을 만들어야 눌렀을 때 책 상세가 열림
-  const loadSample = () => (USE_MOCK ? fillSample() : getPopularBooks().then((books) => fillSample(books)).catch(() => {}))
   const theme = useTheme()
   const [filter, setFilter] = useState('all')
   const [view, setView] = useState('tower') // 'tower' | 'calendar'
@@ -82,10 +79,6 @@ export default function MyReading() {
         <section className={`card ${pane}`} key="calendar">
           <ReadingCalendar finished={state.finished} reading={reading} loans={loans} colorOf={colorOf} />
           {state.finished.length === 0 && reading.length === 0 && (
-            <div className="empty">
-              <p className="muted small">읽는 중이나 완독을 기록하면 캘린더에 표시됩니다.</p>
-              <button className="btn" onClick={loadSample}>샘플로 미리보기</button>
-            </div>
           )}
         </section>
       ) : (
@@ -111,10 +104,6 @@ export default function MyReading() {
         ) : (
           <div className="empty">
             <p>아직 쌓인 책이 없습니다.</p>
-            <p className="muted small">책 상세에서 기록 → ‘다 읽었어요’로 완독하면 책장에 꽂힙니다.</p>
-            {state.finished.length === 0 && (
-              <button className="btn" onClick={loadSample}>샘플로 미리보기</button>
-            )}
           </div>
         )}
       </section>
@@ -124,7 +113,7 @@ export default function MyReading() {
         <h3>나의 색</h3>
         <PalettePicker palette={palette.id} color={state.color} onPick={setColor} />
         {canChangeIcon() && <IconApply paletteId={palette.id} color={state.color} />}
-        <p className="muted small">선택한 색은 앱 전체에, 세트는 책장에 적용되며, 다른 사람에게는 색상으로만 표시됩니다.</p>
+        <p className="muted small">선택한 세트는 앱 전체에 적용되며, 타인에게는 색상으로만 표시됩니다.</p>
 
         <h3 className="mode-title">화면 모드</h3>
         <div className="seg">
@@ -132,7 +121,7 @@ export default function MyReading() {
             <button key={key} className={(state.mode || 'auto') === key ? 'on' : ''} onClick={() => setMode(key)}>{label}</button>
           ))}
         </div>
-        <p className="muted small">라이트 모드에서는 배경색, 다크 모드에서는 글자색으로 적용됩니다. 자동은 기기 설정을 따릅니다.</p>
+        <p className="muted small">라이트 모드에서는 배경색, 다크 모드에서는 글자색으로 적용됩니다.</p>
       </section>
 
       {reading.length > 0 && (
@@ -155,9 +144,8 @@ export default function MyReading() {
       <section>
         <div className="section-head">
           <h2>다 읽은 책</h2>
-          {hasSample && <button className="text-btn" onClick={clearSample}>샘플 지우기</button>}
         </div>
-        {state.finished.length === 0 && <p className="muted small">아직 완독한 책이 없습니다. 다 읽은 책은 여기에 모입니다.</p>}
+        {state.finished.length === 0 && <p className="muted small">아직 완독한 책이 없습니다.</p>}
         <ul className="finished">
           {[...state.finished].reverse().map((b) => (
             <li key={b.id}>
@@ -284,7 +272,7 @@ function DeleteAll({ deleteAll, linked }) {
   return (
     <section className="data-section">
       <h2>기록 관리</h2>
-      <p className="muted small">다 읽은 책, 읽는 중, 대출, 자주 가는 도서관, 색·지역 설정을 모두 지우고 처음 상태로 돌아갑니다.</p>
+      <p className="muted small">다 읽은 책, 읽는 중, 대출, 자주 가는 도서관, 색 및 지역 설정을 모두 삭제하고 처음 상태로 돌아갑니다.</p>
       <button className="btn danger" onClick={run} disabled={busy}>
         {busy ? '삭제하는 중' : '모든 기록 삭제'}
       </button>
