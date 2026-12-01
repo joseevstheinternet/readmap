@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { toIsbn13 } from '../lib/isbn.js'
 
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' // 1x1 투명
+
 // 책 바코드 검색: 뒤 카메라로 EAN-13을 읽어 ISBN을 넘김. 못 읽으면 직접 입력
 // 브라우저에 BarcodeDetector가 있으면 그걸(빠름), 없으면 zxing을 그때 불러와서 씀
 // 화면을 닫으면 카메라도 바로 끔
@@ -8,6 +10,7 @@ export function BarcodeScanner({ onFound, onClose }) {
   const videoRef = useRef(null)
   const [status, setStatus] = useState('starting') // starting | scanning | denied | nocam
   const [manual, setManual] = useState(false)
+  const [live, setLive] = useState(false) // 카메라 화면이 실제로 나오기 시작했는지
 
   useEffect(() => {
     let alive = true
@@ -80,7 +83,8 @@ export function BarcodeScanner({ onFound, onClose }) {
       </header>
 
       <div className="scanner-view">
-        <video ref={videoRef} muted playsInline />
+        {/* 안드로이드 WebView는 영상이 나오기 전 회색 재생 버튼 그림을 띄워서 투명 poster로 가리고, 나오기 시작하면 서서히 보임 */}
+        <video ref={videoRef} muted playsInline poster={BLANK} className={live ? 'live' : ''} onPlaying={() => setLive(true)} />
         <span className="scanner-corner tl" />
         <span className="scanner-corner tr" />
         <span className="scanner-corner bl" />
