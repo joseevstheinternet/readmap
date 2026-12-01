@@ -101,8 +101,8 @@ export default function MyReading() {
             <BookShelf books={books} palette={palette} exclude={state.color} exportRef={towerRef} bg={theme.bg} ink={theme.point} muted={theme.muted} />
             <div className="stats">
               <div><b>{books.length}</b><span>권</span></div>
-              <div><b>{totalPages.toLocaleString()}</b><span>p</span></div>
-              <div><b>{widthCm}</b><span>cm 너비</span></div>
+              <div><b>{totalPages.toLocaleString()}</b><span>페이지</span></div>
+              <div><b>{widthCm}</b><span>너비(cm)</span></div>
             </div>
             <button className="btn full" onClick={() => exportSvgAsPng(towerRef.current, 'readmap-책장.png')}>
               이미지로 저장
@@ -198,7 +198,7 @@ export default function MyReading() {
 
       <section>
         <h2>기기 연결</h2>
-        <p className="muted small">휴대폰과 컴퓨터처럼 여러 기기에서 같은 기록을 쓸 수 있습니다.</p>
+        <p className="muted small">여러 기기에서 같은 기록을 쓸 수 있습니다.</p>
         <DeviceLink />
       </section>
 
