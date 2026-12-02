@@ -39,8 +39,14 @@ export default function App() {
 }
 
 function Shell() {
-  const { state } = useReading()
+  const { state, sync } = useReading()
   const { pathname } = useLocation()
+  // 당겨서 새로고침: 지금 화면을 다시 그려서(데이터 다시 불러옴) + 다른 기기 기록 받아오기
+  const [refreshKey, setRefreshKey] = useState(0)
+  const pull = usePullToRefresh(async () => {
+    setRefreshKey((k) => k + 1)
+    await sync.refresh().catch(() => {})
+  })
   useApplyTheme()
   const exitHint = useBackButton()
   const edge = useEdgeSwipeBack()
@@ -57,7 +63,7 @@ function Shell() {
         <Link to="/me" className="me-dot" style={{ background: state.color || '#ccc' }} aria-label="나의 독서" />
       </header>
       <main className="page">
-        <Routes>
+        <Routes key={refreshKey}>
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/book/:id" element={<BookDetail />} />
@@ -68,6 +74,11 @@ function Shell() {
       </main>
       <TabBar tabs={tabs} />
       {exitHint && <div className="app-toast" role="status">한 번 더 누르면 종료됩니다</div>}
+      {(pull.p > 0 || pull.busy) && (
+        <div className={`pull-refresh ${pull.busy ? 'busy' : ''} ${pull.p >= 1 ? 'ready' : ''}`} style={{ '--p': pull.busy ? 1 : pull.p }} aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9M14.5 3v3.5H11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </div>
+      )}
       {edge > 0 && (
         <div className={`edge-back ${edge >= 1 ? 'ready' : ''}`} style={{ '--p': edge }} aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -120,6 +131,59 @@ function useEdgeSwipeBack() {
     }
   }, [navigate])
   return p
+}
+
+// 화면 맨 위에서 아래로 당겼다 놓으면 새로고침 (앱·웹 모두)
+// 손가락 이동의 절반만큼 따라오고, 140px(표시 70px) 넘게 당기면 준비 → 놓으면 onRefresh
+// 창(영수증·바코드·색 고르기)이 떠 있거나 아이폰 왼쪽 끝(뒤로 가기)에서 시작하면 안 함
+const PULL_GO = 70
+const OVERLAY = '.modal-bg, .receipt-bg, .scanner'
+function usePullToRefresh(onRefresh) {
+  const [p, setP] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const run = useRef(onRefresh)
+  run.current = onRefresh
+  useEffect(() => {
+    const busyRef = { current: false } // 새로고침 중엔 다시 안 당겨지게
+    let drag = null
+    const onStart = (e) => {
+      const t = e.touches[0]
+      const ok = !busyRef.current && window.scrollY <= 0 && t.clientX > EDGE_START && !document.querySelector(OVERLAY)
+      drag = ok ? { x: t.clientX, y: t.clientY, ready: false } : null
+    }
+    const onMove = (e) => {
+      if (!drag) return
+      const t = e.touches[0]
+      const dy = t.clientY - drag.y
+      if (window.scrollY > 0 || Math.abs(t.clientX - drag.x) > Math.abs(dy)) return ((drag = null), setP(0)) // 스크롤 중이거나 옆으로 밀면 취소
+      const next = Math.max(0, Math.min(1, dy / 2 / PULL_GO))
+      if (next >= 1 && !drag.ready) haptic.tick()
+      drag.ready = next >= 1
+      setP(next)
+    }
+    const onEnd = async () => {
+      const go = drag?.ready
+      drag = null
+      setP(0)
+      if (!go) return
+      busyRef.current = true
+      setBusy(true)
+      await Promise.all([run.current(), new Promise((r) => setTimeout(r, 600))]) // 너무 빨리 사라지면 됐는지 모름
+      busyRef.current = false
+      setBusy(false)
+    }
+    window.addEventListener('touchstart', onStart, { passive: true })
+    window.addEventListener('touchmove', onMove, { passive: true })
+    window.addEventListener('touchend', onEnd)
+    window.addEventListener('touchcancel', onEnd)
+    return () => {
+      window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchmove', onMove)
+      window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', onEnd)
+    }
+  }, [])
+  return { p, busy }
 }
 
 // 안드로이드 뒤로가기: 홈이 아니면 이전 화면

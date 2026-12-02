@@ -282,6 +282,11 @@ function useServerSync(state, setState) {
   // 3) 기기 연결 / 모든 기록 삭제
   return {
     available: !off,
+    // 당겨서 새로고침: 서버 기록 받아오기 (올릴 게 남아 있으면 그게 먼저라 건너뜀)
+    refresh: async () => {
+      if (off || !synced.current || !account.current || isPending()) return
+      await pull()
+    },
     // 서버 계정(연결된 기기 기록 포함)과 이 기기 기록을 모두 지우고 처음 상태로
     // 서버 삭제가 실패하면 이 기기 기록도 그대로 두고 에러를 던짐 (반쯤 지워진 상태 방지)
     deleteAll: async () => {
