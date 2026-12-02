@@ -68,6 +68,7 @@ export function toSyncable(state) {
     reading: state.reading,
     libraries: Object.fromEntries(state.libraries.map((l, position) => [l.code, { ...l, position }])),
     loans: Object.fromEntries((state.loans || []).map((l) => [l.id, l])),
+    wishlist: Object.fromEntries((state.wishlist || []).map((w) => [w.id, w])),
   }
 }
 
@@ -83,11 +84,11 @@ function diffMap(prev, next) {
 export function diff(prev, next) {
   const changes = {}
   if (!same(prev.settings, next.settings)) changes.settings = next.settings
-  for (const key of ['finished', 'reading', 'libraries', 'loans']) {
+  for (const key of ['finished', 'reading', 'libraries', 'loans', 'wishlist']) {
     const d = diffMap(prev[key], next[key])
     if (d) changes[key] = d
   }
   return Object.keys(changes).length ? changes : null
 }
 
-export const EMPTY = { settings: {}, finished: {}, reading: {}, libraries: {}, loans: {} }
+export const EMPTY = { settings: {}, finished: {}, reading: {}, libraries: {}, loans: {}, wishlist: {} }

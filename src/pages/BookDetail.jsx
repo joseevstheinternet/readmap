@@ -2,10 +2,10 @@ import { DetailSkeleton, LinesSkeleton } from '../components/Skeleton.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { haptic } from '../lib/haptics.js'
-import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats } from '../api/library.js'
+import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats, USE_MOCK } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
-import { StarButton, OpenBadge, ArrowIcon } from '../components/Icons.jsx'
+import { StarButton, OpenBadge, ArrowIcon, BookmarkIcon } from '../components/Icons.jsx'
 import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
 import { LogForm, ReadingNotes } from '../components/ReadingLog.jsx'
 import { BookStats } from '../components/BookStats.jsx'
@@ -18,11 +18,12 @@ import { DateField } from '../components/DateField.jsx'
 
 export default function BookDetail() {
   const { id } = useParams()
-  const { state, addFinished, updateFinished, logPage, removeLog, setReadingStart, toggleLibrary, addLoan, removeBook } = useReading()
+  const { state, addFinished, updateFinished, logPage, removeLog, setReadingStart, toggleLibrary, addLoan, removeBook, toggleWish } = useReading()
   const location = useLocation()
   // 목록에서 넘겨받은 책 정보로 먼저 그리고 (표지 전환용), 불러오면 바꿈
   const preview = location.state?.book?.id === id ? location.state.book : null
   const [loaded, setLoaded] = useState({ id: null, book: null })
+  const [markBump, setMarkBump] = useState(0) // 누를 때마다 +1 → 아이콘을 새로 그려서 애니메이션 (처음 열 땐 안 움직임)
   const book = (loaded.id === id && loaded.book) || preview
   const [libs, setLibs] = useState(null)
   const [recs, setRecs] = useState(null)
@@ -72,6 +73,7 @@ export default function BookDetail() {
   if (!book) return <DetailSkeleton />
 
   const mine = state.finished.find((f) => f.id === id)
+  const wished = (state.wishlist || []).some((w) => w.id === id)
   const reading = state.reading[id]
   const lastPage = reading?.logs?.[0]?.page
   const reviews = [
@@ -180,7 +182,19 @@ export default function BookDetail() {
           )}
           {/* 대출 · 기록. 기록 하나로: 쪽수 + 생각·필사, 마지막엔 다 읽었어요로 완독. 완독한 뒤에도 노트는 계속 남길 수 있음 */}
           <div className="reading-area">
-            <div className="status-actions">
+            <div className={`status-actions ${mine ? '' : 'with-mark'}`}>
+              {/* 읽고 싶은 책: 나의 독서에 모임. 다 읽은 책엔 안 보임 */}
+              {!mine && (
+                <button
+                  type="button"
+                  className={`btn bookmark-btn ${wished ? 'on' : ''}`}
+                  onClick={() => (toggleWish(book), haptic.tap(), setMarkBump((n) => n + 1))}
+                  aria-pressed={wished}
+                  aria-label={wished ? '읽고 싶은 책에서 빼기' : '읽고 싶은 책에 넣기'}
+                >
+                  <BookmarkIcon key={markBump} on={wished} size={20} className={markBump ? (wished ? 'mark-in' : 'mark-out') : ''} />
+                </button>
+              )}
               {!mine && (
                 <button className={`btn ${loanOpen ? 'active' : ''}`} onClick={() => (setLoanOpen((v) => !v), setLogOpen(false))} aria-expanded={loanOpen}>
                   대출
@@ -229,6 +243,8 @@ export default function BookDetail() {
         </div>
       )}
 
+      {/* 다른 사람 기록은 아직 예시 데이터라 실제 모드에선 숨김 (내 한줄평은 위 완독 기록에 보임) */}
+      {USE_MOCK && (
       <section>
         <h2>사람들의 기록</h2>
         {reviews.length === 0 ? (
@@ -239,6 +255,7 @@ export default function BookDetail() {
           </ul>
         )}
       </section>
+      )}
 
       <section>
         <div className="section-head">

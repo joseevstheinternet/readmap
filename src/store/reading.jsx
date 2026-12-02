@@ -13,7 +13,8 @@ const PENDING_KEY = 'readmap:sync-pending' // 서버에 아직 못 올린 변경
 // mode: 화면 모드 'light' | 'dark' | 'auto'(기기 설정)
 // loans: 도서관 대출 [{ id, bookId, title, author, cover, libCode, libName, loanDate, dueDate, returnedDate, extended }]
 //        날짜는 모두 'YYYY-MM-DD'. 반납 전이면 returnedDate가 null. 한 책을 여러 번 빌릴 수 있어서 대출 건마다 id
-const initial = { color: null, palette: null, region: null, mode: 'auto', finished: [], reading: {}, libraries: [], loans: [] }
+// wishlist: 읽고 싶은 책 (책 상세 북마크) [{ id, title, author, cover, coverColor, addedAt }]. 다 읽으면 빠짐
+const initial = { color: null, palette: null, region: null, mode: 'auto', finished: [], reading: {}, libraries: [], loans: [], wishlist: [] }
 
 function load() {
   try {
@@ -55,6 +56,7 @@ export function ReadingProvider({ children }) {
           ? s
           : {
               ...s,
+              wishlist: (s.wishlist || []).filter((w) => w.id !== book.id), // 다 읽었으니 읽고 싶은 책에서 뺌
               finished: [
                 ...s.finished,
                 {
@@ -109,7 +111,25 @@ export function ReadingProvider({ children }) {
     removeBook: (id) =>
       setState((s) => {
         const { [id]: _, ...reading } = s.reading
-        return { ...s, finished: s.finished.filter((f) => f.id !== id), reading, loans: (s.loans || []).filter((l) => l.bookId !== id) }
+        return {
+          ...s,
+          finished: s.finished.filter((f) => f.id !== id),
+          reading,
+          loans: (s.loans || []).filter((l) => l.bookId !== id),
+          wishlist: (s.wishlist || []).filter((w) => w.id !== id),
+        }
+      }),
+
+    // 읽고 싶은 책 넣기/빼기 (모양·순서는 서버 loadAll과 같게: 동기화 비교용)
+    toggleWish: (book) =>
+      setState((s) => {
+        const list = s.wishlist || []
+        if (list.some((w) => w.id === book.id)) return { ...s, wishlist: list.filter((w) => w.id !== book.id) }
+        const item = {
+          id: book.id, title: book.title || '', author: book.author || '', cover: book.cover || null,
+          coverColor: book.coverColor || colorFromId(book.id), addedAt: new Date().toISOString(),
+        }
+        return { ...s, wishlist: [...list, item] }
       }),
 
     toggleLibrary: (lib) =>
@@ -187,6 +207,7 @@ function withServer(s, server) {
     reading: server.reading,
     libraries: server.libraries,
     loans: server.loans || [],
+    wishlist: server.wishlist || [],
   }
 }
 
@@ -201,6 +222,7 @@ function mergeInto(s, server) {
     reading: { ...Object.fromEntries(Object.entries(s.reading).filter(([id]) => !has.has(id))), ...server.reading },
     libraries: [...server.libraries, ...s.libraries.filter((l) => !libCodes.has(l.code))],
     loans: [...(server.loans || []), ...s.loans.filter((l) => !(server.loans || []).some((x) => x.id === l.id))],
+    wishlist: [...(server.wishlist || []), ...(s.wishlist || []).filter((w) => !(server.wishlist || []).some((x) => x.id === w.id))],
   }
 }
 

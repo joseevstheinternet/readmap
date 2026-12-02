@@ -113,3 +113,10 @@ export const ShareIcon = (props) => (
     <path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" />
   </LineIcon>
 )
+
+// 읽고 싶은 책 북마크 (on이면 채움)
+export const BookmarkIcon = ({ on, ...props }) => (
+  <LineIcon {...props}>
+    <path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4.2L6 20V5.5a1 1 0 0 1 1-1z" fill={on ? 'currentColor' : 'none'} />
+  </LineIcon>
+)

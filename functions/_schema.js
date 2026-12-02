@@ -75,6 +75,14 @@ export const SCHEMA = [
     fails INTEGER NOT NULL,
     window_start TEXT NOT NULL
   )`,
+  // 읽고 싶은 책 (책 상세 북마크)
+  `CREATE TABLE IF NOT EXISTS wishlist (
+    user_id TEXT NOT NULL,
+    book_id TEXT NOT NULL,
+    title TEXT, author TEXT, cover TEXT, cover_color TEXT,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, book_id)
+  )`,
   // 요청 횟수 제한 (_shared.js rateLimit). key = 종류:IP해시 또는 종류:계정id
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key TEXT PRIMARY KEY,

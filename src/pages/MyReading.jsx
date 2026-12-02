@@ -28,14 +28,16 @@ const filters = [
 
 const VIEWS = [['tower', '책장'], ['calendar', '캘린더']]
 const MODES = [['light', '라이트'], ['dark', '다크'], ['auto', '자동']]
+const LISTS = [['reading', '읽는 중'], ['wish', '읽고 싶은 책']]
 
 export default function MyReading() {
-  const { state, setColor, setRegion, setMode, removeFinished, toggleLibrary, sync } = useReading()
+  const { state, setColor, setRegion, setMode, toggleLibrary, toggleWish, sync } = useReading()
   // 실제 모드에선 진짜 인기 대출 책으로 샘플을 만들어야 눌렀을 때 책 상세가 열림
   const theme = useTheme()
   const [filter, setFilter] = useState('all')
   const [view, setView] = useState('tower') // 'tower' | 'calendar'
   const pane = usePaneClass(VIEWS, view)
+  const [list, setList] = useState(null) // 'reading' | 'wish' (처음엔 읽는 중, 비어 있으면 읽고 싶은 책)
   const towerRef = useRef(null)
   // 읽는 중: 최근에 기록한 순 (대출로 들어와서 쪽수 기록이 아직 없으면 시작일 기준)
   const lastTouch = (r) => r.logs?.[0]?.date || r.startDate || ''
@@ -46,9 +48,12 @@ export default function MyReading() {
 
   // 목록 색 막대도 책장과 같은 세트 색으로
   const palette = findPalette(state.palette, state.color)
-  const coverColors = useCoverColors([...state.finished, ...reading])
+  const coverColors = useCoverColors([...state.finished, ...reading, ...(state.wishlist || [])])
   const colorOf = (b) => bookColor(b.id, coverColors[b.id], palette, state.color, hash) // { bg, text }
   const spineColor = (b) => colorOf(b).bg
+  const wishlist = [...(state.wishlist || [])].reverse()
+  const listKey = list || (reading.length === 0 && wishlist.length > 0 ? 'wish' : 'reading')
+  const listPane = usePaneClass(LISTS, listKey)
 
   const now = new Date()
   const books = state.finished.filter((b) => {
@@ -107,6 +112,49 @@ export default function MyReading() {
       </section>
       )}
 
+      {/* 읽는 중 · 읽고 싶은 책: 위 완독 책장과 같은 카드. 스위치로 바꾸고, 책장 아래에 목록 (다 읽은 책은 위 책장에 있어서 뺌) */}
+      <section className="card tower-card list-card">
+        <Seg options={LISTS.map(([key, label]) => [key, `${label} ${key === 'reading' ? reading.length : wishlist.length}`])} value={listKey} onChange={setList} label="책 목록" />
+        <div className={listPane} key={listKey}>
+          {listKey === 'reading' ? (
+            <>
+              {reading.length > 0 && <BookShelf books={[...reading].reverse()} palette={palette} exclude={state.color} bg={theme.bg} ink={theme.point} muted={theme.muted} />}
+              {reading.length === 0 && <p className="muted small list-empty">읽는 중인 책이 없습니다. 책 상세에서 기록을 남기면 여기에 모입니다.</p>}
+              <ul className="finished">
+                {reading.map((r) => (
+                  <li key={r.id}>
+                    <span className="spine" style={{ background: spineColor(r) }} />
+                    <div className="finished-body">
+                      <Link to={`/book/${r.id}`}>{r.title}</Link>
+                      {r.logs?.[0] ? <Progress page={r.logs[0].page} total={r.pages} /> : <span className="muted small">아직 p. 기록 전</span>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              {/* 책장은 넣은 순(최근이 오른쪽), 목록은 최근에 넣은 순. 다 읽으면 저절로 빠짐 */}
+              {wishlist.length > 0 && <BookShelf books={state.wishlist} palette={palette} exclude={state.color} bg={theme.bg} ink={theme.point} muted={theme.muted} />}
+              {wishlist.length === 0 && <p className="muted small list-empty">책 상세에서 북마크를 누르면 여기에 모입니다.</p>}
+              <ul className="finished">
+                {wishlist.map((w) => (
+                  <li key={w.id}>
+                    <span className="spine" style={{ background: spineColor(w) }} />
+                    <div className="finished-body">
+                      <Link to={`/book/${w.id}`}>{w.title}</Link>
+                      {w.author && <p className="muted small">{w.author}</p>}
+                    </div>
+                    <span className="muted small">{formatDate(w.addedAt)}</span>
+                    <button className="x" onClick={() => toggleWish(w)} aria-label={`${w.title} 읽고 싶은 책에서 빼기`}>×</button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </section>
+
       <section className="card">
         <h3>나의 색</h3>
         <PalettePicker palette={palette.id} color={state.color} onPick={(bg, id, e) => withCircle(e.clientX, e.clientY, () => setColor(bg, id))} />
@@ -119,46 +167,6 @@ export default function MyReading() {
         <p className="muted small">라이트 모드에서는 배경색, 다크 모드에서는 글자색으로 적용됩니다.</p>
       </section>
 
-      {reading.length > 0 && (
-        <section>
-          <h2>읽는 중</h2>
-          <ul className="finished">
-            {reading.map((r) => (
-              <li key={r.id}>
-                <span className="spine" style={{ background: spineColor(r) }} />
-                <div className="finished-body">
-                  <Link to={`/book/${r.id}`}>{r.title}</Link>
-                  {r.logs?.[0] ? <Progress page={r.logs[0].page} total={r.pages} /> : <span className="muted small">아직 p. 기록 전</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section>
-        <div className="section-head">
-          <h2>다 읽은 책</h2>
-        </div>
-        {state.finished.length === 0 && <p className="muted small">아직 완독한 책이 없습니다.</p>}
-        <ul className="finished">
-          {[...state.finished].reverse().map((b) => (
-            <li key={b.id}>
-              <span className="spine" style={{ background: spineColor(b) }} />
-              <div className="finished-body">
-                <Link to={`/book/${b.id}`}>{b.title}</Link>
-                {b.review && <p className="muted small">{b.review}</p>}
-              </div>
-              <span className="muted small">
-                {b.startDate && b.startDate !== b.date.slice(0, 10) ? `${formatDate(b.startDate).slice(5)} ~ ` : ''}
-                {formatDate(b.date)}
-              </span>
-              <button className="x" onClick={() => removeFinished(b.id)} aria-label="삭제">×</button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section>
         <h2>나의 지역</h2>
         <RegionPicker value={state.region} onChange={setRegion} />
@@ -166,8 +174,12 @@ export default function MyReading() {
       </section>
 
       <section>
-        <h2>자주 가는 도서관</h2>
-        {state.libraries.length === 0 && <p className="muted small">책 상세나 도서관 검색에서 ☆를 눌러 추가할 수 있습니다.</p>}
+        <div className="section-head">
+          <h2>자주 가는 도서관</h2>
+          {/* 검색 > 도서관 탭으로: 거기서 ☆로 추가 */}
+          <Link className="text-btn" to="/search?type=lib">+ 추가</Link>
+        </div>
+        {state.libraries.length === 0 && <p className="muted small">추가를 눌러 도서관을 찾거나, 책 상세의 소장 도서관에서 ☆를 누르면 됩니다.</p>}
         <ul className="finished">
           {state.libraries.map((l) => (
             <li key={l.code}>

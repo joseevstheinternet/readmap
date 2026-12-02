@@ -441,7 +441,8 @@ export async function getRegionGenres(code) {
   return result
 }
 
-// TODO: Firebase 붙이면 실제 기록으로 교체
+// 다른 사람들의 한줄평: 실제 기능 전까지 예시 데이터 모드에서만 (가짜 기록을 실제처럼 보이면 안 돼서)
+// 실제로 하려면 공개 동의, 신고·숨기기가 필요 (스토어 정책: 사용자 작성 콘텐츠)
 export function getReviews(id) {
-  return mockReviews(id)
+  return USE_MOCK ? mockReviews(id) : []
 }

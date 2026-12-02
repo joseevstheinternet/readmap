@@ -101,7 +101,8 @@ docs/build.md          실행·빌드·배포 자세히
 
 ## TODO
 
-- [ ] iOS: App Store Connect 앱 등록, Codemagic 첫 빌드 → TestFlight 확인
+- [x] iOS: App Store Connect 앱 등록, Codemagic 첫 빌드 → TestFlight 확인
+- [ ] App Store 심사 제출
 - [ ] Google Play 비공개 테스트 (12명 14일) → 출시
-- [ ] 타 사용자 기록은 아직 목업
+- [ ] 사람들의 기록: 출시판에선 숨김(예시 데이터 모드에서만). 실제로 하려면 공개 동의 + 신고·숨기기
 - [ ] 정보나루 응답 필드 매핑(`toBook`) 실제 응답으로 검증
