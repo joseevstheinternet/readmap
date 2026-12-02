@@ -53,7 +53,8 @@ npm run dev
 
 - 홈 지역별 강세 장르를 매일 새벽 미리 계산해 D1 `region_genres`에 저장 → 앱은 `/api/region-genres?code=`로 바로 읽음
 - 코드: `workers/region-cron/` (계산 로직은 `functions/_regionGenres.js`, 앱과 같이 씀)
-- 한국 시간 새벽 4:00~5:55, 5분마다 한 지역씩 (무료 요금제 CPU 시간 때문에). 17개 지역이 1시간 반 안에 끝남
+- 한국 시간 새벽 3:00~6:55, 5분마다 하나씩 (무료 요금제 CPU 시간 때문에)
+- 강원은 시도 코드(32)로 물으면 정보나루가 0권을 줘서 시군 18곳을 따로 받아 합침 (`SPLIT_REGIONS`, `region_parts` 표)
 - 저장된 게 없으면 앱이 예전처럼 정보나루에서 직접 계산 (처음 배포한 날 등)
 - 처음 한 번 배포
   1. `npx wrangler@latest login` (브라우저에서 Cloudflare 로그인)

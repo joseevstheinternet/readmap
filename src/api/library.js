@@ -1,7 +1,8 @@
 // 데이터 접근은 전부 여기서. 목업/실제 API 분기도 여기서만 처리
 import { mockBooks, mockRegions, mockLibraries, mockReviews, mockUsage } from '../data/mock.js'
 import { hash, recentRange } from '../lib/utils.js'
-import { REGION_DAYS, summarizeRegion } from '../../functions/_regionGenres.js'
+import { REGION_DAYS, SPLIT_PAGE_SIZE, SPLIT_REGIONS, mergeDocs, summarizeRegion } from '../../functions/_regionGenres.js'
+import { DTL } from '../data/regions.js'
 import { API_BASE } from './base.js'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
@@ -406,6 +407,23 @@ export async function getRegions() {
 // 반환값: { top: [[장르, %]...], sub: { genre, items } | null, books: 그 지역 인기 대출 1~3위 }
 const regionCache = {}
 
+// 저장된 결과가 없을 때 직접: 강원처럼 시도로는 0권인 지역은 시군별로 받아 합침
+async function regionDocs(code) {
+  const range = recentRange(REGION_DAYS)
+  if (!SPLIT_REGIONS.includes(code)) {
+    const r = await call('loanItemSrch', { region: code, ...range, pageSize: 100 })
+    return (r.docs || []).map((d) => d.doc)
+  }
+  const lists = await Promise.all(
+    (DTL[code] || []).map(([dtl]) =>
+      call('loanItemSrch', { dtl_region: dtl, ...range, pageSize: SPLIT_PAGE_SIZE })
+        .then((r) => (r.docs || []).map((d) => d.doc))
+        .catch(() => [])
+    )
+  )
+  return mergeDocs(lists)
+}
+
 export async function getRegionGenres(code) {
   if (USE_MOCK) {
     await wait(100)
@@ -417,10 +435,7 @@ export async function getRegionGenres(code) {
   let summary = await fetch(`${API_BASE}/api/region-genres?code=${code}`)
     .then((res) => (res.ok ? res.json() : null))
     .catch(() => null)
-  if (!summary) {
-    const r = await call('loanItemSrch', { region: code, ...recentRange(REGION_DAYS), pageSize: 100 })
-    summary = summarizeRegion((r.docs || []).map((d) => d.doc))
-  }
+  if (!summary) summary = summarizeRegion(await regionDocs(code))
   const result = { top: summary.top, sub: summary.sub, books: uniqueBooks(summary.docs.map(toBook)).slice(0, 3) }
   regionCache[code] = result
   return result
