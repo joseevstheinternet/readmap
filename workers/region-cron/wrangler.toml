@@ -4,9 +4,10 @@ name = "readmap-region-cron"
 main = "index.js"
 compatibility_date = "2026-11-01"
 
-# 한국 시간 새벽 3:00~6:55, 5분마다 (UTC 18~21시). 시도 16개 + 강원 시군 18개 + 합치기 1번 = 35번
+# 한국 시간 새벽 3:00~7:55, 5분마다 (UTC 18~22시, 60번)
+# 할 일: 시도 15개 + 강원 시군 18개 + 전북 시군 14개 + 합치기 2번 = 49번
 [triggers]
-crons = ["*/5 18-21 * * *"]
+crons = ["*/5 18-22 * * *"]
 
 # Pages 프로젝트와 같은 D1. database_id는 Cloudflare 대시보드 > D1 > 해당 DB에서 복사
 [[d1_databases]]
