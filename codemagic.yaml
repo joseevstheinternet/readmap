@@ -13,6 +13,8 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.josee.readmap
+      vars:
+        VITE_USE_MOCK: "false" # 없으면 목업 데이터로 빌드됨 (.env는 깃허브에 안 올라감)
       node: 22
       xcode: latest
     scripts:

@@ -43,6 +43,7 @@ function Shell() {
   const { pathname } = useLocation()
   useApplyTheme()
   const exitHint = useBackButton()
+  const edge = useEdgeSwipeBack()
   // 대출이 바뀔 때마다 반납 알림을 다시 잡음 (앱에서만)
   useEffect(() => {
     syncLoanAlerts(state.loans)
@@ -67,9 +68,58 @@ function Shell() {
       </main>
       <TabBar tabs={tabs} />
       {exitHint && <div className="app-toast" role="status">한 번 더 누르면 종료됩니다</div>}
+      {edge > 0 && (
+        <div className={`edge-back ${edge >= 1 ? 'ready' : ''}`} style={{ '--p': edge }} aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </div>
+      )}
       {!state.color && pathname !== '/privacy' && <ColorOnboarding />} {/* 방침은 스토어 심사용 주소라 색 고르기 없이 바로 */}
     </div>
   )
+}
+
+// 아이폰엔 뒤로 버튼이 없어서: 화면 왼쪽 끝(24px 안)에서 오른쪽으로 90px 넘게 밀었다 놓으면 이전 화면
+// 웹뷰 자체 스와이프 기능은 앱 안 화면 이동(pushState)에서 동작하지 않아 직접 만듦. 미는 정도(0~1)를 돌려줌
+const EDGE_START = 24
+const EDGE_GO = 90
+function useEdgeSwipeBack() {
+  const navigate = useNavigate()
+  const [p, setP] = useState(0)
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'ios') return
+    let drag = null
+    const onStart = (e) => {
+      const t = e.touches[0]
+      drag = t.clientX <= EDGE_START && window.history.state?.idx > 0 ? { x: t.clientX, y: t.clientY, ready: false } : null
+    }
+    const onMove = (e) => {
+      if (!drag) return
+      const t = e.touches[0]
+      const dx = t.clientX - drag.x
+      const dy = Math.abs(t.clientY - drag.y)
+      if (dy > 40 && dy > dx) return ((drag = null), setP(0)) // 세로 스크롤이면 취소
+      const next = Math.max(0, Math.min(1, dx / EDGE_GO))
+      if (next >= 1 && !drag.ready) haptic.tick() // 놓으면 돌아가는 지점에서 톡
+      drag.ready = next >= 1
+      setP(next)
+    }
+    const onEnd = () => {
+      if (drag?.ready) navigate(-1)
+      drag = null
+      setP(0)
+    }
+    window.addEventListener('touchstart', onStart, { passive: true })
+    window.addEventListener('touchmove', onMove, { passive: true })
+    window.addEventListener('touchend', onEnd)
+    window.addEventListener('touchcancel', onEnd)
+    return () => {
+      window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchmove', onMove)
+      window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', onEnd)
+    }
+  }, [navigate])
+  return p
 }
 
 // 안드로이드 뒤로가기: 홈이 아니면 이전 화면

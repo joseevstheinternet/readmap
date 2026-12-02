@@ -1,5 +1,6 @@
 {
   "appId": "com.josee.readmap",
   "appName": "READMAP",
-  "webDir": "dist"
+  "webDir": "dist",
+  "backgroundColor": "#5d0703"
 }

@@ -56,9 +56,14 @@ export function BarcodeScanner({ onFound, onClose }) {
           stop = () => (clearTimeout(timer), stopStream())
         } else {
           const [{ BrowserMultiFormatReader }, { DecodeHintType, BarcodeFormat }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')])
-          const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]]])
-          const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 })
-          const controls = await reader.decodeFromConstraints({ video: { facingMode: 'environment' }, audio: false }, videoRef.current, (result) => {
+          // 아이폰(BarcodeDetector 없음)은 여기로. 해상도를 높이고 더 자주, 더 꼼꼼하게 읽음
+          const hints = new Map([
+            [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]],
+            [DecodeHintType.TRY_HARDER, true],
+          ])
+          const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 80 })
+          const video = { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+          const controls = await reader.decodeFromConstraints({ video, audio: false }, videoRef.current, (result) => {
             if (result && found(result.getText())) stop()
           })
           stop = () => controls.stop()

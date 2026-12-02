@@ -119,7 +119,7 @@ function BookSearch({ params, setParams }) {
                 inputRef.current?.focus()
               }}
             >
-              ×
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
             </button>
           )}
         </div>
@@ -160,7 +160,7 @@ function BookSearch({ params, setParams }) {
                       {r.by === 'keyword' && <span className="recent-kw">#</span>}
                       {r.q}
                     </button>
-                    <button type="button" className="recent-x" aria-label={`${r.q} 삭제`} onClick={() => setRecent(removeRecent(r.q, r.by))}>×</button>
+                    <button type="button" className="recent-x" aria-label={`${r.q} 삭제`} onClick={() => setRecent(removeRecent(r.q, r.by))}><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
                   </span>
                 ))}
               </div>

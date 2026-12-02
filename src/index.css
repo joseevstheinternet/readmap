@@ -56,7 +56,7 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 .btn:disabled { opacity: 0.6; cursor: default; }
 
 /* 탭바: 화면 아래에 떠 있는 유리 알약. 뒤 콘텐츠가 흐리게 비침 */
-.tabbar { position: fixed; z-index: 30; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+.tabbar { position: fixed; z-index: 30; left: 50%; bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 10px)); transform: translateX(-50%); /* 아이폰은 홈 막대 바로 위까지 내림 */
   width: calc(100% - 32px); max-width: 398px; padding: 6px; border-radius: 999px;
   display: grid; grid-template-columns: repeat(var(--tabs, 3), 1fr);
   background: color-mix(in srgb, var(--paper) 58%, transparent);
@@ -124,7 +124,7 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 
 /* 홈 */
 /* 고정 헤더: 스크롤해도 위에 붙어 있음, 배경색으로 아래 내용 가림 */
-.app-head { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: calc(22px + env(safe-area-inset-top, 0px)) 18px 18px; background: var(--bg); } /* 아이폰은 상태바 아래로 내림 */
+.app-head { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: max(22px, calc(env(safe-area-inset-top, 0px) + 6px)) 18px 18px; background: var(--bg); } /* 아이폰은 상태바 바로 아래부터 */
 .logo { display: block; font-size: 22px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; color: var(--point); }
 .me-dot { display: block; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--point); } /* 나의 색이 배경과 같아도 보이게 테두리 */
 .searchbar { display: flex; gap: 8px; align-items: stretch; }
@@ -165,6 +165,7 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 .scanner-warn { margin: -4px 0 0; font-size: 13px; color: var(--accent); }
 .search-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: none; border-radius: 50%;
   display: grid; place-items: center; padding: 0; background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--ink); font-size: 15px; line-height: 1; }
+.search-clear svg, .recent-x svg { display: block; } /* 글자 ×는 기기 글꼴마다 위아래가 달라서 아이콘으로 */
 
 .shelf { display: flex; gap: 12px; overflow-x: auto; padding: 10px 10px 12px; margin: -10px -10px -6px; scrollbar-width: none; } /* 스크롤 영역이 잘라 먹지 않게 표지 그림자만큼 여유 */
 .shelf-wrap { position: relative; }
@@ -750,3 +751,9 @@ html.vt-book .detail-hero .cover { view-transition-name: book-cover; }
 @media (prefers-reduced-motion: reduce) {
   .bar i, .list > *, .shelf-book.just-shelved { animation: none; }
 }
+
+/* 아이폰: 왼쪽 끝에서 밀어 뒤로 가기 표시 (App.jsx useEdgeSwipeBack). 끝까지 밀면 진하게 */
+.edge-back { position: fixed; left: 0; top: 50%; z-index: 80; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--paper); color: var(--ink); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  transform: translateX(calc(-44px + var(--p) * 60px)); opacity: calc(0.3 + var(--p) * 0.7); pointer-events: none; }
+.edge-back.ready { background: var(--ink); color: var(--bg); }

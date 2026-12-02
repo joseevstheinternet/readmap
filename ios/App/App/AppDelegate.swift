@@ -43,11 +43,3 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-// 웹뷰 설정 (Main.storyboard의 화면이 이 클래스)
-// 화면 왼쪽 끝을 밀면 뒤로 가기: 앱 안 이동 기록(책 상세 등)을 따라 돌아감
-class MainViewController: CAPBridgeViewController {
-    override func capacitorDidLoad() {
-        super.capacitorDidLoad()
-        webView?.allowsBackForwardNavigationGestures = true
-    }
-}
