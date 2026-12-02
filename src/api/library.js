@@ -1,6 +1,7 @@
 // 데이터 접근은 전부 여기서. 목업/실제 API 분기도 여기서만 처리
 import { mockBooks, mockRegions, mockLibraries, mockReviews, mockUsage } from '../data/mock.js'
 import { hash, recentRange } from '../lib/utils.js'
+import { REGION_DAYS, summarizeRegion } from '../../functions/_regionGenres.js'
 import { API_BASE } from './base.js'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
@@ -400,18 +401,10 @@ export async function getRegions() {
   return mockRegions
 }
 
-// 지역별 강세 장르: 그 지역 인기 대출 상위 100권의 KDC 대분류 비율 (상위 3개)
-// 1위 장르가 DOMINANT_PCT% 이상이면 그 장르를 한 단계 세분한 상위 3개도 같이 반환
+// 지역별 강세 장르 (계산은 functions/_regionGenres.js)
+// 서버 예약 작업이 매일 새벽 미리 계산해 둔 결과(/api/region-genres)를 먼저 쓰고, 아직 없으면 정보나루에서 직접 계산
 // 반환값: { top: [[장르, %]...], sub: { genre, items } | null, books: 그 지역 인기 대출 1~3위 }
-const DOMINANT_PCT = 50
 const regionCache = {}
-
-function topN(counts, total, n = 3) {
-  return Object.entries(counts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, n)
-    .map(([name, c]) => [name, Math.round((c / total) * 100)])
-}
 
 export async function getRegionGenres(code) {
   if (USE_MOCK) {
@@ -421,29 +414,14 @@ export async function getRegionGenres(code) {
   }
   if (regionCache[code]) return regionCache[code]
 
-  // 지역 장르는 표본이 적으면 비율이 튀어서 30일
-  const r = await call('loanItemSrch', { region: code, ...recentRange(30), pageSize: 100 })
-  // class_nm 예: "문학 > 한국문학 > 소설"
-  const docs = (r.docs || []).map((d) => d.doc)
-  const paths = docs.map((doc) => (doc.class_nm || '').split('>').map((s) => s.trim()))
-  const counts = {}
-  for (const [genre] of paths) {
-    if (genre) counts[genre] = (counts[genre] || 0) + 1
+  let summary = await fetch(`${API_BASE}/api/region-genres?code=${code}`)
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null)
+  if (!summary) {
+    const r = await call('loanItemSrch', { region: code, ...recentRange(REGION_DAYS), pageSize: 100 })
+    summary = summarizeRegion((r.docs || []).map((d) => d.doc))
   }
-  const top = topN(counts, paths.length || 1)
-
-  let sub = null
-  const [first] = top
-  if (first && first[1] >= DOMINANT_PCT) {
-    const subCounts = {}
-    for (const [genre, detail] of paths) {
-      if (genre === first[0] && detail) subCounts[detail] = (subCounts[detail] || 0) + 1
-    }
-    const items = topN(subCounts, counts[first[0]])
-    if (items.length > 0) sub = { genre: first[0], items }
-  }
-
-  const result = { top, sub, books: uniqueBooks(docs.map(toBook)).slice(0, 3) }
+  const result = { top: summary.top, sub: summary.sub, books: uniqueBooks(summary.docs.map(toBook)).slice(0, 3) }
   regionCache[code] = result
   return result
 }

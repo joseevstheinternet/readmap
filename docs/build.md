@@ -26,7 +26,7 @@ npm run dev
 
 ## iOS (Codemagic → TestFlight)
 
-- 맥 없이 Codemagic 클라우드 맥에서 빌드. 개인 계정 무료 macOS 빌드 시간 매달 500분
+- 맥 없이 Codemagic 클라우드 맥에서 빌드. `.env`가 없어서 `codemagic.yaml`의 `VITE_USE_MOCK: "false"`로 실제 데이터 사용. 개인 계정 무료 macOS 빌드 시간 매달 500분
 - 설정 파일 `codemagic.yaml`: `npm ci` → 웹 빌드 → `cap sync ios` → 서명 → IPA → TestFlight 업로드. 수동 실행만
 - 빌드 번호는 Codemagic 빌드 번호로 자동 (TestFlight는 같은 번호 재업로드 불가), 버전은 `ios/App/App.xcodeproj`의 `MARKETING_VERSION`
 - 처음 한 번
@@ -37,7 +37,7 @@ npm run dev
 - 아이폰에선 TestFlight 앱으로 설치
 - iOS 설정 위치
   - 권한 문구·세로 고정·수출 규정: `ios/App/App/Info.plist`
-  - 왼쪽 끝 밀어 뒤로 가기: `ios/App/App/AppDelegate.swift`의 `MainViewController`
+  - 왼쪽 끝 밀어 뒤로 가기: 웹 코드 `src/App.jsx`의 `useEdgeSwipeBack` (웹뷰 자체 스와이프는 앱 안 이동에서 안 돼서)
   - 실행 화면: `ios/App/App/Base.lproj/LaunchScreen.storyboard` + `Assets.xcassets/Splash.imageset`
   - 아이폰 전용(`TARGETED_DEVICE_FAMILY = 1`), 대체 아이콘 포함(`ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS`): `project.pbxproj`
 - 맥이 없어 웹뷰 실시간 디버깅(Safari 검사기)은 안 됨 → 화면은 웹에서 먼저 확인
@@ -48,3 +48,18 @@ npm run dev
 - 환경변수: `VITE_USE_MOCK=false`, `LIBRARY_AUTH_KEY`, `NL_CERT_KEY`
 - 바인딩: D1 데이터베이스를 변수 이름 `DB`로
 - 테이블은 `functions/_schema.js`, 첫 요청 때 없으면 만들고 새 칸은 `MIGRATIONS`로 추가
+
+## 지역별 강세 장르 예약 작업 (Cloudflare Worker)
+
+- 홈 지역별 강세 장르를 매일 새벽 미리 계산해 D1 `region_genres`에 저장 → 앱은 `/api/region-genres?code=`로 바로 읽음
+- 코드: `workers/region-cron/` (계산 로직은 `functions/_regionGenres.js`, 앱과 같이 씀)
+- 한국 시간 새벽 4:00~5:55, 5분마다 한 지역씩 (무료 요금제 CPU 시간 때문에). 17개 지역이 1시간 반 안에 끝남
+- 저장된 게 없으면 앱이 예전처럼 정보나루에서 직접 계산 (처음 배포한 날 등)
+- 처음 한 번 배포
+  1. `npx wrangler@latest login` (브라우저에서 Cloudflare 로그인)
+  2. Cloudflare 대시보드 > Storage & databases > D1 > Pages에 연결한 DB의 ID와 이름을 `workers/region-cron/wrangler.toml`의 `database_id`, `database_name`에
+  3. `npx wrangler@latest deploy -c workers/region-cron/wrangler.toml`
+  4. `npx wrangler@latest secret put LIBRARY_AUTH_KEY -c workers/region-cron/wrangler.toml` (정보나루 키 붙여넣기)
+- 결과 확인: D1 콘솔에서 `SELECT code, status, count, updated_at FROM region_genres`
+  - status `ok` 정상, `empty` 정보나루가 0권 줌, `error: ...` 실패 이유
+- 계산 방식을 바꾸면 Worker도 다시 배포 (3번)

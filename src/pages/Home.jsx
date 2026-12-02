@@ -23,7 +23,7 @@ export default function Home() {
 
   useEffect(() => {
     setGenres(null)
-    getRegionGenres(selected).then(setGenres).catch(() => setGenres({ top: [], sub: null, books: [] })) // 실패해도 화면이 깨지지 않게 빈 모양으로
+    getRegionGenres(selected).then(setGenres).catch(() => setGenres({ top: [], sub: null, books: [], failed: true })) // 실패해도 화면이 깨지지 않게 빈 모양으로
   }, [selected])
 
   // 개인화: 마지막으로 다 읽은 책을 빌린 사람들이 함께 빌린 책
@@ -105,7 +105,7 @@ export default function Home() {
             <div className="card region-card">
               <p className="muted small">{region.name}에서 많이 빌린 장르</p>
               {!genres && <LinesSkeleton lines={4} />}
-              {genres?.top.length === 0 && <p className="muted small">데이터 없음</p>}
+              {genres?.top.length === 0 && <p className="muted small">{genres.failed ? '불러오지 못했습니다' : '데이터 없음'}</p>}
               {genres?.top.map(([genre, pct], i) => (
                 <div key={genre} className="bar-row">
                   <span>{genre}</span>

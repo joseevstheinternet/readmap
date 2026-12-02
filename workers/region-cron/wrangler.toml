@@ -1,0 +1,17 @@
+# 지역별 강세 장르 예약 작업 (docs/build.md "지역별 강세 장르 예약 작업" 참고)
+# 배포: npx wrangler deploy -c workers/region-cron/wrangler.toml
+name = "readmap-region-cron"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+# 한국 시간 새벽 4:00~5:55, 5분마다 (UTC 19~20시)
+[triggers]
+crons = ["*/5 19,20 * * *"]
+
+# Pages 프로젝트와 같은 D1. database_id는 Cloudflare 대시보드 > D1 > 해당 DB에서 복사
+[[d1_databases]]
+binding = "DB"
+database_name = "readmap"
+database_id = "b7b1bc21-7394-4ed8-9675-fd6482e23017"
+
+# 정보나루 키는 비밀값으로: npx wrangler secret put LIBRARY_AUTH_KEY -c workers/region-cron/wrangler.toml
