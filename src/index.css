@@ -172,7 +172,7 @@ h1, h2 { color: var(--point); } /* 큰 제목은 로고와 같은 포인트 색 
 .shelf-wrap { position: relative; }
 .shelf-arrow { position: absolute; top: 54px; z-index: 1; width: 30px; height: 30px; border-radius: 50%;
   border: 1px solid var(--line); background: var(--paper); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-  font-size: 18px; line-height: 1; opacity: 0; transition: opacity 0.15s; }
+  display: grid; place-items: center; padding: 0; color: var(--ink); opacity: 0; transition: opacity 0.15s; }
 .shelf-arrow.left { left: -8px; }
 .shelf-arrow.right { right: -8px; }
 .shelf-wrap:hover .shelf-arrow { opacity: 1; }
@@ -419,7 +419,7 @@ blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); b
 .list-card .list-empty { padding: 18px 0 6px; text-align: center; }
 .finished li > :nth-child(2) { flex: 1; }
 .spine { width: 6px; height: 22px; border-radius: 2px; }
-.x { border: none; background: none; color: var(--muted); font-size: 18px; }
+.x { display: grid; place-items: center; border: none; background: none; padding: 4px; color: var(--muted); }
 
 /* 색 고르기 모달 */
 .modal-bg { position: fixed; inset: 0; background: rgba(42, 38, 34, 0.5); display: grid; place-items: center; padding: 20px; z-index: 10; overflow-y: auto; }
@@ -782,3 +782,37 @@ html.vt-book .detail-hero .cover { view-transition-name: book-cover; }
 .pull-refresh.busy svg { animation: pull-spin 0.8s linear infinite; }
 @keyframes pull-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pull-refresh.busy svg { animation: none; } }
+
+/* ── 아이콘 정리 (글자 기호 대신 둥근 선 아이콘) ── */
+.inline-icon, p .line-icon, li .line-icon { display: inline-block; vertical-align: -0.12em; }
+.text-btn.icon-text { display: inline-flex; align-items: center; gap: 3px; }
+.cal-nav, .cal-day-close { display: grid; place-items: center; }
+.row-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.row-tags .tag { margin-top: 0; }
+.tag.mine { display: inline-flex; align-items: center; gap: 3px; background: color-mix(in srgb, var(--point) 14%, transparent); color: var(--point); }
+
+/* 헤더 오른쪽: 설정 아이콘(나의 독서·설정에서) + 나의 색 동그라미 */
+.head-right { display: flex; align-items: center; gap: 14px; }
+.head-icon { display: grid; place-items: center; color: var(--muted); }
+.head-icon.on { color: var(--ink); }
+.page-title h2 { margin: 0; }
+
+/* 홈 이어 읽기 */
+.resume-card { padding: 4px 16px; }
+.resume-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.resume-row:last-child { border-bottom: none; }
+.resume-book { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; }
+.resume-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.resume-body .book-title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume-log { padding: 8px 14px; flex: none; }
+.cover-xs { width: 40px; height: 58px; padding: 4px; flex: none; }
+.cover-xs span { display: none; }
+
+/* 처음 쓰는 사람 안내 */
+.first-card h3 { margin: 0 0 4px; }
+.first-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.first-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; }
+
+/* 북마크 안내: 오른쪽에 '보기' */
+.app-toast.with-action { display: flex; align-items: center; gap: 12px; }
+.app-toast.with-action a { color: #fff; font-weight: 700; }

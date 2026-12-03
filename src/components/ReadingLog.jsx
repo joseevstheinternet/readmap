@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatDate } from '../lib/utils.js'
+import { CloseIcon } from './Icons.jsx'
 
 // 기록 한 번: 쪽수 + (선택) 그 쪽에서 든 생각 또는 필사 + (선택) 다 읽었어요
 // 다 읽었어요만 체크하면 쪽수 없이 바로 완독으로 넘어감. 마지막 쪽을 쓰면 자동 체크
@@ -92,7 +93,7 @@ export function ReadingNotes({ logs, onRemove }) {
                 aria-label={`p.${l.page} 기록 삭제`}
                 onClick={() => (l.note || l.quote ? window.confirm('이 기록을 삭제할까요?') : true) && onRemove(l.date)}
               >
-                ×
+                <CloseIcon size={14} />
               </button>
             </div>
             {l.quote && <blockquote className="log-quote">{l.quote}</blockquote>}

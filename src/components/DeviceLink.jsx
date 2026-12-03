@@ -1,6 +1,7 @@
 // 기기 연결: 한 기기에서 코드를 만들고, 다른 기기에서 입력하면 같은 기록을 함께 씀
 import { useEffect, useState } from 'react'
 import { useReading } from '../store/reading.jsx'
+import { ArrowIcon } from './Icons.jsx'
 
 const pretty = (code) => `${code.slice(0, 3)} ${code.slice(3)}`
 
@@ -78,7 +79,7 @@ export function DeviceLink() {
             <>
               <p className="link-code-value" aria-label={made.code.split('').join(' ')}>{pretty(made.code)}</p>
               <p className="muted small">
-                다른 기기의 나의 독서 › 기기 연결 › 코드 입력에 넣어 주세요.
+                다른 기기의 나의 독서 <ArrowIcon size={11} /> 설정 <ArrowIcon size={11} /> 기기 연결 <ArrowIcon size={11} /> 코드 입력에 넣어 주세요.
                 <br />
                 {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} 동안 한 번만 쓸 수 있습니다.
               </p>

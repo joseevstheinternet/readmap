@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { coverLinkProps } from './Book.jsx'
+import { ArrowIcon, CloseIcon } from './Icons.jsx'
 import { toDay, formatDate, dueLabel } from '../lib/utils.js'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
@@ -78,12 +79,12 @@ export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLB
   return (
     <div className="cal">
       <div className="cal-head">
-        <button className="cal-nav" onClick={() => move(-1)} aria-label="이전 달">‹</button>
+        <button className="cal-nav" onClick={() => move(-1)} aria-label="이전 달"><ArrowIcon left size={22} /></button>
         <div className={`cal-title cal-slide ${slide}`} key={`t-${monthPrefix}`}>
           <b>{cursor.year}년 {cursor.month + 1}월</b>
           <span className="muted small">{isThisMonth ? `이번 달 ${doneThisMonth}권` : `${doneThisMonth}권 완독`}</span>
         </div>
-        <button className="cal-nav" onClick={() => move(1)} aria-label="다음 달">›</button>
+        <button className="cal-nav" onClick={() => move(1)} aria-label="다음 달"><ArrowIcon size={22} /></button>
       </div>
 
       <div className="cal-grid cal-weeks">
@@ -153,7 +154,7 @@ export function ReadingCalendar({ finished, reading, loans = [], colorOf = FALLB
         <div className="cal-day">
           <p className="cal-day-title">
             {Number(selected.slice(5, 7))}월 {Number(selected.slice(8))}일
-            <button className="cal-day-close" onClick={() => setSelected(null)} aria-label="닫기">×</button>
+            <button className="cal-day-close" onClick={() => setSelected(null)} aria-label="닫기"><CloseIcon size={16} /></button>
           </p>
           <ul>
             {selectedItems.map((s) =>

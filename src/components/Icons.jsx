@@ -83,9 +83,38 @@ export const ShelfIcon = (props) => (
   </LineIcon>
 )
 
-export const ArrowIcon = ({ left, size = 14, ...props }) => (
-  <LineIcon size={size} className={`arrow-icon ${left ? 'left' : ''}`} {...props}>
-    <path d={left ? 'M19 12H5m6-6-6 6 6 6' : 'M5 12h14m-6-6 6 6-6 6'} />
+// 꺾쇠 (꼬리 없는 화살표). 기본 오른쪽, left·down으로 방향
+export const ArrowIcon = ({ left, down, size = 14, className = '', ...props }) => (
+  <LineIcon size={size} className={`arrow-icon ${left ? 'left' : ''} ${className}`} {...props}>
+    <path d={left ? 'm14.5 6-6 6 6 6' : down ? 'm6 9.5 6 6 6-6' : 'm9.5 6 6 6-6 6'} />
+  </LineIcon>
+)
+
+export const CheckIcon = (props) => (
+  <LineIcon {...props}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </LineIcon>
+)
+
+export const CloseIcon = ({ size = 14, ...props }) => (
+  <LineIcon size={size} {...props}>
+    <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />
+  </LineIcon>
+)
+
+export const PlusIcon = ({ size = 14, ...props }) => (
+  <LineIcon size={size} {...props}>
+    <path d="M12 5.5v13M5.5 12h13" />
+  </LineIcon>
+)
+
+// 설정: 둥근 조절 막대 세 줄
+export const SettingsIcon = (props) => (
+  <LineIcon {...props}>
+    <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="12" r="2" />
+    <circle cx="17" cy="17" r="2" />
   </LineIcon>
 )
 

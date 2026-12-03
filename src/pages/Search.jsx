@@ -5,7 +5,7 @@ import { hasBareJamo, matchRank } from '../lib/hangul.js'
 import { useReading } from '../store/reading.jsx'
 import { BookRow } from '../components/Book.jsx'
 import { Seg } from '../components/Seg.jsx'
-import { StarButton, OpenBadge, SearchIcon, ArrowIcon, BarcodeIcon } from '../components/Icons.jsx'
+import { StarButton, OpenBadge, SearchIcon, ArrowIcon, BarcodeIcon, CloseIcon, CheckIcon, BookmarkIcon } from '../components/Icons.jsx'
 import { BarcodeScanner } from '../components/BarcodeScanner.jsx'
 import { useNow } from '../lib/useNow.js'
 import { ViewTabs, usePaneClass } from '../components/ViewTabs.jsx'
@@ -119,7 +119,7 @@ function BookSearch({ params, setParams }) {
                 inputRef.current?.focus()
               }}
             >
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+              <CloseIcon size={14} />
             </button>
           )}
         </div>
@@ -160,7 +160,7 @@ function BookSearch({ params, setParams }) {
                       {r.by === 'keyword' && <span className="recent-kw">#</span>}
                       {r.q}
                     </button>
-                    <button type="button" className="recent-x" aria-label={`${r.q} 삭제`} onClick={() => setRecent(removeRecent(r.q, r.by))}><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
+                    <button type="button" className="recent-x" aria-label={`${r.q} 삭제`} onClick={() => setRecent(removeRecent(r.q, r.by))}><CloseIcon size={12} /></button>
                   </span>
                 ))}
               </div>
@@ -182,7 +182,7 @@ function BookSearch({ params, setParams }) {
               </div>
             )}
             <div className="list">
-              {result.items.map((b) => <BookRow key={b.id} book={b} />)}
+              {result.items.map((b) => <BookRow key={b.id} book={b}><MyStatus id={b.id} /></BookRow>)}
             </div>
           </>
         )}
@@ -323,4 +323,13 @@ function LibrarySearch({ params, setParams }) {
       )}
     </>
   )
+}
+
+// 검색 결과에 내 상태: 완독 / 읽는 중 / 읽고 싶은 책 (같은 책을 다시 찾았을 때 바로 알게)
+function MyStatus({ id }) {
+  const { state } = useReading()
+  if (state.finished.some((f) => f.id === id)) return <span className="tag mine"><CheckIcon size={12} />완독</span>
+  if (state.reading?.[id]) return <span className="tag mine">읽는 중</span>
+  if ((state.wishlist || []).some((w) => w.id === id)) return <span className="tag mine"><BookmarkIcon on size={12} />읽고 싶은 책</span>
+  return null
 }

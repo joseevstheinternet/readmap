@@ -19,7 +19,11 @@
     <div id="boot" hidden><i></i></div>
     <script>
       // 앱(Capacitor)에서만 보임. 웹은 새로고침마다 뜨면 거슬려서 안 씀
-      if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) document.getElementById('boot').hidden = false
+      if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
+        document.getElementById('boot').hidden = false
+        // 앱에선 확대 안 함: 아이폰은 글자 16px 미만 입력칸을 누르면 화면을 키우고 안 돌아옴
+        document.querySelector('meta[name=viewport]').content += ', maximum-scale=1, user-scalable=no'
+      }
     </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

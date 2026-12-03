@@ -3,6 +3,7 @@
 // 흰 여백·검은 글씨처럼 너무 밝거나 어두운 픽셀은 덜 치고, 채도 있는 색에 가중치
 // 한 번 뽑은 색은 localStorage에 계속 저장
 import { useEffect, useState } from 'react'
+import { API_BASE } from '../api/base.js'
 
 const CACHE = 'readmap:cover-color:'
 const SIZE = 32
@@ -73,7 +74,7 @@ export function getCoverColor(id, cover) {
       }
     }
     img.onerror = () => resolve(null)
-    img.src = `/api/cover?url=${encodeURIComponent(cover)}` // 서버가 대신 받으니 http 주소 그대로 써도 됨
+    img.src = `${API_BASE}/api/cover?url=${encodeURIComponent(cover)}` // 서버가 대신 받으니 http 주소 그대로 써도 됨 (앱에선 서버 주소를 붙여야 함)
   })
 }
 

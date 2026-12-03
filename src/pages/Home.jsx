@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getPopularBooks, getRegions, getRegionGenres, getRecommendations, USE_MOCK } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
-import { Shelf, ShelfItem } from '../components/Book.jsx'
+import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
+import { Progress } from '../components/Review.jsx'
+import { ArrowIcon, BarcodeIcon, SearchIcon } from '../components/Icons.jsx'
 import { daysUntil, dueLabel } from '../lib/utils.js'
 import { dueTone } from '../components/Loan.jsx'
 
@@ -28,14 +30,40 @@ export default function Home() {
 
   // 개인화: 마지막으로 다 읽은 책을 빌린 사람들이 함께 빌린 책
   // (장르로 거르면 인기 목록과 거의 겹쳐서, 책 기준 함께 빌린 책을 씀)
-  const lastBook = state.finished.at(-1)
+  // 3권이 안 되면 그 전에 읽은 책(최대 2권)의 추천을 이어 붙이고, 그래도 3권 미만이면 숨김
+  const recent = state.finished.slice(-3).reverse()
+  const lastBook = recent[0]
+  const recentKey = recent.map((b) => b.id).join(',')
+  const [picksFrom, setPicksFrom] = useState(0) // 추천을 몇 권에서 모았는지 (제목 문구용)
   useEffect(() => {
-    if (!lastBook) return setPicks([])
-    getRecommendations(lastBook.id).then(setPicks).catch(() => setPicks([]))
-  }, [lastBook?.id])
+    if (!recent.length) return setPicks([])
+    let alive = true
+    ;(async () => {
+      const seen = new Set([...(popular || []).slice(0, 10).map((b) => b.id), ...state.finished.map((f) => f.id)])
+      const out = []
+      let used = 0
+      for (const b of recent) {
+        const recs = await getRecommendations(b.id).catch(() => [])
+        used += 1
+        for (const r of recs) if (!seen.has(r.id)) (seen.add(r.id), out.push(r))
+        if (out.length >= 3) break
+      }
+      if (alive) (setPicks(out), setPicksFrom(used))
+    })()
+    return () => {
+      alive = false
+    }
+  }, [recentKey, popular]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shownIds = new Set([...(popular || []).slice(0, 10).map((b) => b.id), ...state.finished.map((f) => f.id)])
-  const forYou = picks.filter((b) => !shownIds.has(b.id)).slice(0, 6)
+  const forYou = picks.length >= 3 ? picks.slice(0, 6) : []
+
+  // 이어 읽기: 최근에 기록한 읽는 중 책 2권까지 (다 읽은 책은 노트 때문에 남아 있어서 뺌)
+  const done = new Set(state.finished.map((f) => f.id))
+  const lastTouch = (r) => r.logs?.[0]?.date || r.startDate || ''
+  const reading = Object.values(state.reading || {})
+    .filter((r) => !done.has(r.id))
+    .sort((x, y) => lastTouch(y).localeCompare(lastTouch(x)))
+  const firstTime = !state.finished.length && !reading.length && !(state.wishlist || []).length
 
   const region = regions.find((r) => r.code === selected)
   const maxPct = Math.max(1, ...(genres?.top || []).map(([, pct]) => pct))
@@ -60,9 +88,49 @@ export default function Home() {
         </div>
       )}
 
+      {reading.length > 0 && (
+        <section>
+          <div className="section-head">
+            <h2>이어 읽기</h2>
+            {reading.length > 2 && (
+              <Link className="more-link arrow-link" to="/me" state={{ list: 'reading' }}>
+                {reading.length}권 모두 보기 <ArrowIcon />
+              </Link>
+            )}
+          </div>
+          <div className="card resume-card">
+            {reading.slice(0, 2).map((r) => (
+              <div key={r.id} className="resume-row">
+                <Link to={`/book/${r.id}`} state={{ book: r }} className="resume-book">
+                  <BookCover book={r} size="xs" />
+                  <div className="resume-body">
+                    <p className="book-title">{r.title}</p>
+                    {r.logs?.[0] ? <Progress page={r.logs[0].page} total={r.pages} /> : <span className="muted small">아직 p. 기록 전</span>}
+                  </div>
+                </Link>
+                {/* 책 상세로 가면서 기록 칸을 바로 엶 */}
+                <Link className="btn resume-log" to={`/book/${r.id}`} state={{ book: r, openLog: true }}>기록</Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 처음 쓰는 사람: 기록이 하나도 없을 때만 */}
+      {firstTime && (
+        <section className="card first-card">
+          <h3>첫 책을 기록해 보세요</h3>
+          <p className="muted small">읽고 있는 책을 찾아 쪽수를 남기면, 다 읽은 책이 나의 독서 책장에 하나씩 쌓입니다.</p>
+          <div className="first-actions">
+            <Link className="btn" to="/search"><SearchIcon size={18} />책 검색</Link>
+            <Link className="btn" to="/search?scan=1"><BarcodeIcon size={18} />바코드로 찾기</Link>
+          </div>
+        </section>
+      )}
+
       {forYou.length > 0 && (
         <section>
-          <h2>‘{lastBook.title}’ 좋았다면</h2>
+          <h2>{picksFrom > 1 ? '최근 읽은 책과 함께 빌린 책' : `‘${lastBook.title}’ 좋았다면`}</h2>
           <Shelf>
             {forYou.map((b) => <ShelfItem key={b.id} book={b} />)}
           </Shelf>

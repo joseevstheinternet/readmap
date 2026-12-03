@@ -5,7 +5,7 @@ import { haptic } from '../lib/haptics.js'
 import { getBook, getLibrariesWithBook, getReviews, getRecommendations, getBookStats, USE_MOCK } from '../api/library.js'
 import { useReading } from '../store/reading.jsx'
 import { BookCover, Shelf, ShelfItem } from '../components/Book.jsx'
-import { StarButton, OpenBadge, ArrowIcon, BookmarkIcon } from '../components/Icons.jsx'
+import { StarButton, OpenBadge, ArrowIcon, BookmarkIcon, CheckIcon } from '../components/Icons.jsx'
 import { ReviewForm, ReviewItem, Progress } from '../components/Review.jsx'
 import { LogForm, ReadingNotes } from '../components/ReadingLog.jsx'
 import { BookStats } from '../components/BookStats.jsx'
@@ -23,7 +23,13 @@ export default function BookDetail() {
   // 목록에서 넘겨받은 책 정보로 먼저 그리고 (표지 전환용), 불러오면 바꿈
   const preview = location.state?.book?.id === id ? location.state.book : null
   const [loaded, setLoaded] = useState({ id: null, book: null })
+  const [markToast, setMarkToast] = useState('') // 북마크 누르면 잠깐 안내
   const [markBump, setMarkBump] = useState(0) // 누를 때마다 +1 → 아이콘을 새로 그려서 애니메이션 (처음 열 땐 안 움직임)
+  useEffect(() => {
+    if (!markToast) return
+    const t = setTimeout(() => setMarkToast(''), 2000)
+    return () => clearTimeout(t)
+  }, [markToast, markBump])
   const book = (loaded.id === id && loaded.book) || preview
   const [libs, setLibs] = useState(null)
   const [recs, setRecs] = useState(null)
@@ -42,7 +48,7 @@ export default function BookDetail() {
     setStats(null)
     setError(null)
     setEditing(false)
-    setLogOpen(false)
+    setLogOpen(!!location.state?.openLog && location.state?.book?.id === id) // 이어 읽기 '기록'으로 왔으면 기록 칸 열어 둠
     setLoanOpen(false)
     setFinishStart(null)
     getBook(id).then((b) => setLoaded({ id, book: b })).catch((e) => setError(e.message))
@@ -170,7 +176,7 @@ export default function BookDetail() {
             <div className="card my-record">
               <div className="my-record-head">
                 <span className="small">
-                  완독 ✓ · {mine.startDate ? `${formatDate(mine.startDate)} ~ ` : ''}{formatDate(mine.date)}
+                  완독 <CheckIcon size={14} className="inline-icon" /> · {mine.startDate ? `${formatDate(mine.startDate)} ~ ` : ''}{formatDate(mine.date)}
                 </span>
                 <button className="text-btn" onClick={() => setEditing(true)}>
                   {mine.review || mine.quote ? '수정' : '한줄평 남기기'}
@@ -188,7 +194,12 @@ export default function BookDetail() {
                 <button
                   type="button"
                   className={`btn bookmark-btn ${wished ? 'on' : ''}`}
-                  onClick={() => (toggleWish(book), haptic.tap(), setMarkBump((n) => n + 1))}
+                  onClick={() => {
+                    toggleWish(book)
+                    haptic.tap()
+                    setMarkBump((n) => n + 1)
+                    setMarkToast(wished ? '읽고 싶은 책에서 뺐습니다' : '읽고 싶은 책에 넣었습니다')
+                  }}
                   aria-pressed={wished}
                   aria-label={wished ? '읽고 싶은 책에서 빼기' : '읽고 싶은 책에 넣기'}
                 >
@@ -227,20 +238,6 @@ export default function BookDetail() {
             <ReadingNotes logs={reading?.logs} onRemove={(date) => removeLog(id, date)} />
           </div>
         </>
-      )}
-
-      {/* 완독·읽는 중·대출 기록이 하나라도 있으면 한 번에 지우기 */}
-      {!editing && (mine || reading || (state.loans || []).some((l) => l.bookId === id)) && (
-        <div className="record-delete">
-          <button
-            className="text-btn danger"
-            onClick={() => {
-              if (window.confirm('이 책의 완독·읽는 중·대출 기록을 모두 삭제합니다. 되돌릴 수 없습니다.')) removeBook(id)
-            }}
-          >
-            이 책 기록 삭제
-          </button>
-        </div>
       )}
 
       {/* 다른 사람 기록은 아직 예시 데이터라 실제 모드에선 숨김 (내 한줄평은 위 완독 기록에 보임) */}
@@ -299,7 +296,26 @@ export default function BookDetail() {
           </Shelf>
         </section>
       )}
+      {/* 완독·읽는 중·대출 기록이 하나라도 있으면 한 번에 지우기. 잘못 누르지 않게 맨 아래 */}
+      {!editing && (mine || reading || (state.loans || []).some((l) => l.bookId === id)) && (
+        <div className="record-delete">
+          <button
+            className="text-btn danger"
+            onClick={() => {
+              if (window.confirm('이 책의 완독·읽는 중·대출 기록을 모두 삭제합니다. 되돌릴 수 없습니다.')) removeBook(id)
+            }}
+          >
+            이 책 기록 삭제
+          </button>
+        </div>
+      )}
       {receipt && <Receipt book={book} {...receipt} onClose={() => setReceipt(null)} />}
+      {markToast && (
+        <div className="app-toast with-action" role="status">
+          <span>{markToast}</span>
+          {markToast.startsWith('읽고 싶은 책에 넣') && <Link to="/me" state={{ list: 'wish' }}>보기</Link>}
+        </div>
+      )}
     </>
   )
 }

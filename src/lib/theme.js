@@ -78,12 +78,12 @@ export function themeFromColor(color, dark, paletteId) {
       const ink = boost(entry.text, bg, '#ffffff', 7)
       const point = boost(entry.text, bg, '#ffffff', 3.5)
       const paper = mix(bg, ink, 0.06)
-      return { bg, paper, ink, muted: mix(ink, bg, 0.42), line: mix(ink, bg, 0.78), point, onPoint: contrast(point, bg) >= contrast(point, '#ffffff') ? bg : '#ffffff' }
+      return { bg, paper, ink, muted: mix(ink, bg, 0.3), line: mix(ink, bg, 0.78), point, onPoint: contrast(point, bg) >= contrast(point, '#ffffff') ? bg : '#ffffff' }
     }
     const paper = mix(DARK_BG, tone, 0.06)
-    return { bg: DARK_BG, paper, ink: tone, muted: mix(tone, DARK_BG, 0.42), line: mix(tone, DARK_BG, 0.78), point: tone, onPoint: paper }
+    return { bg: DARK_BG, paper, ink: tone, muted: mix(tone, DARK_BG, 0.36), line: mix(tone, DARK_BG, 0.78), point: tone, onPoint: paper }
   }
-  return { bg: tone, paper: mix(tone, '#ffffff', 0.55), ink: INK, muted: mix(INK, tone, 0.45), line: mix(INK, tone, 0.8), ...pointFrom(color, paletteId, tone) }
+  return { bg: tone, paper: mix(tone, '#ffffff', 0.55), ink: INK, muted: mix(INK, tone, 0.32), line: mix(INK, tone, 0.8), ...pointFrom(color, paletteId, tone) }
 }
 
 function useSystemDark() {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { canTransition, withCover } from '../lib/transition.js'
-import { colorFromId } from '../lib/utils.js'
+import { ArrowIcon } from './Icons.jsx'
+import { colorFromId, secureUrl } from '../lib/utils.js'
 
 // 표지 이미지가 없거나 불러오기에 실패하면 색 + 제목으로 대체
 // - http 주소는 https로 (배포 사이트가 https라 http 이미지는 브라우저가 막음)
@@ -10,7 +11,7 @@ export function BookCover({ book, size = 'md' }) {
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [book.cover])
 
-  const src = book.cover?.replace(/^http:\/\//, 'https://')
+  const src = secureUrl(book.cover)
   if (src && !failed) {
     return (
       <img
@@ -52,9 +53,9 @@ export function Shelf({ children }) {
 
   return (
     <div className="shelf-wrap">
-      <button className="shelf-arrow left" onClick={() => scroll(-1)} aria-label="이전">‹</button>
+      <button className="shelf-arrow left" onClick={() => scroll(-1)} aria-label="이전"><ArrowIcon left size={16} /></button>
       <div className="shelf" ref={ref}>{children}</div>
-      <button className="shelf-arrow right" onClick={() => scroll(1)} aria-label="다음">›</button>
+      <button className="shelf-arrow right" onClick={() => scroll(1)} aria-label="다음"><ArrowIcon size={16} /></button>
     </div>
   )
 }
@@ -99,8 +100,12 @@ export function BookRow({ book, children }) {
           {book.author}
           {book.publisher && ` · ${book.publisher}`}
         </p>
-        {book.genre && <span className="tag">{book.genre}</span>}
-        {children}
+        {(book.genre || children) && (
+          <div className="row-tags">
+            {book.genre && <span className="tag">{book.genre}</span>}
+            {children}
+          </div>
+        )}
       </div>
     </Link>
   )

@@ -92,3 +92,6 @@ export async function exportSvgAsPng(svg, filename) {
   a.href = canvas.toDataURL('image/png')
   a.click()
 }
+
+// 표지 주소 http → https (아이폰 앱은 http 이미지를 막아서 엑박, 표지 서버들은 https도 됨)
+export const secureUrl = (url) => (url ? url.replace(/^http:\/\//, 'https://') : url)

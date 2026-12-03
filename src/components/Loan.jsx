@@ -6,6 +6,7 @@ import { useReading } from '../store/reading.jsx'
 import { searchLibraries } from '../api/library.js'
 import { DateField } from './DateField.jsx'
 import { Select } from './Select.jsx'
+import { CloseIcon } from './Icons.jsx'
 
 // 반납 예정일 표시 색: 3일 이내면 강조, 지나면 경고
 export const dueTone = (day) => {
@@ -186,7 +187,7 @@ export function LoanItem({ loan, withTitle, onReturned }) {
         {confirmDelete ? (
           <button className="text-btn danger" onClick={() => removeLoan(loan.id)}>기록 삭제</button>
         ) : (
-          <button className="x" onClick={() => setConfirmDelete(true)} aria-label="대출 기록 삭제">×</button>
+          <button className="x" onClick={() => setConfirmDelete(true)} aria-label="대출 기록 삭제"><CloseIcon size={16} /></button>
         )}
       </div>
     </div>

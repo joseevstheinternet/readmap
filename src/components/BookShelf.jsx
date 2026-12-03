@@ -3,7 +3,7 @@
 // 책등 두께 = 쪽수, 키 = 책마다 조금씩 다르게, 색 = 나의 팔레트 세트 색
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { hash } from '../lib/utils.js'
+import { hash, secureUrl } from '../lib/utils.js'
 import { PALETTES, bookColor } from '../lib/palettes.js'
 import { useCoverColors } from '../lib/coverColor.js'
 import { withCover } from '../lib/transition.js'
@@ -17,6 +17,7 @@ const barH = (b) => 10 + (hash(b.id + 'bar') % 6) * 5 // 책등 바코드 길이
 export function BookShelf({ books, palette = PALETTES[0], exclude, exportRef, bg, ink, muted }) {
   const navigate = useNavigate()
   const coverColors = useCoverColors(books)
+  const [broken, setBroken] = useState(() => new Set()) // 표지 못 불러온 책
   const listRef = useRef(null)
   const itemRefs = useRef([])
   const [active, setActive] = useState(books.length - 1) // 처음엔 가장 최근에 읽은 책
@@ -119,8 +120,9 @@ export function BookShelf({ books, palette = PALETTES[0], exclude, exportRef, bg
               >
                 {open ? (
                   <span className="shelf-cover">
-                    {b.cover ? (
-                      <img src={b.cover} alt="" referrerPolicy="no-referrer" />
+                    {/* 표지를 못 불러오면 엑박 대신 제목 표지로 */}
+                    {b.cover && !broken.has(b.id) ? (
+                      <img src={secureUrl(b.cover)} alt="" referrerPolicy="no-referrer" onError={() => setBroken((s) => new Set(s).add(b.id))} />
                     ) : (
                       <span className="shelf-cover-text">{b.title}</span>
                     )}

@@ -87,7 +87,8 @@ src/
     Home.jsx           인기 대출, 지역별 강세 장르
     Search.jsx         책 검색(제목·저자/키워드), 도서관 검색
     BookDetail.jsx     책 상세, 대출·기록, 소장 도서관
-    MyReading.jsx      책장/캘린더, 나의 색, 기록 관리
+    MyReading.jsx      빌린 책, 책장/캘린더, 읽는 중·읽고 싶은 책
+    Settings.jsx       나의 색·화면 모드, 지역, 자주 가는 도서관, 기기 연결, 기록 관리
     Privacy.jsx        개인정보처리방침
 functions/
   _middleware.js       앱 출처 CORS

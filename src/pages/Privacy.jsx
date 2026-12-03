@@ -1,6 +1,8 @@
 // 개인정보처리방침 (Play·App Store 등록에 필요한 공개 주소: /privacy)
 // 내용이 바뀌면 시행일도 같이 바꿀 것
 // 버니 앱과 같이 쓰는 메일: +readmap 주소로 받아 Gmail 필터로 구분, 링크로 보내면 제목에도 [READMAP]
+import { ArrowIcon } from '../components/Icons.jsx'
+
 const CONTACT = 'buny.zip+readmap@gmail.com'
 const SUBJECT = encodeURIComponent('[READMAP] 문의')
 const EFFECTIVE = '2026년 12월 1일'
@@ -50,8 +52,8 @@ export default function Privacy() {
 
       <h2>6. 기록 삭제</h2>
       <ul>
-        <li>모든 기록: 나의 독서 → 기록 관리 → 모든 기록 삭제. 기기와 서버에서 바로 삭제되며, 기기 연결로 함께 쓰는 다른 기기의 기록도 삭제됩니다.</li>
-        <li>책 한 권: 책 상세 → 이 책 기록 삭제</li>
+        <li>모든 기록: 나의 독서 <ArrowIcon size={11} /> 설정 <ArrowIcon size={11} /> 기록 관리 <ArrowIcon size={11} /> 모든 기록 삭제. 기기와 서버에서 바로 삭제되며, 기기 연결로 함께 쓰는 다른 기기의 기록도 삭제됩니다.</li>
+        <li>책 한 권: 책 상세 <ArrowIcon size={11} /> 이 책 기록 삭제 (맨 아래)</li>
         <li>앱을 지우면 기기에 저장된 기록은 삭제되지만 서버 기록은 남습니다. 서버 기록까지 지우려면 앱을 지우기 전에 모든 기록 삭제를 눌러 주세요.</li>
       </ul>
 

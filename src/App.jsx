@@ -9,13 +9,14 @@ import { PALETTES } from './lib/palettes.js'
 import { PalettePicker } from './components/PalettePicker.jsx'
 import { RegionPicker } from './components/RegionPicker.jsx'
 import { useApplyTheme } from './lib/theme.js'
-import { HomeIcon, SearchIcon, ShelfIcon } from './components/Icons.jsx'
+import { HomeIcon, SearchIcon, SettingsIcon, ShelfIcon } from './components/Icons.jsx'
 import { USE_MOCK } from './api/library.js'
 import Home from './pages/Home.jsx'
 import Search from './pages/Search.jsx'
 import BookDetail from './pages/BookDetail.jsx'
 import MyReading from './pages/MyReading.jsx'
 import Privacy from './pages/Privacy.jsx'
+import Settings from './pages/Settings.jsx'
 
 const tabs = [
   { to: '/', label: '홈', Icon: HomeIcon, end: true },
@@ -60,7 +61,15 @@ function Shell() {
       {/* 어느 화면에서든 위에 고정되는 헤더: 로고는 홈, 색 원은 나의 독서로 */}
       <header className="app-head">
         <Link to="/" className="logo">READMAP</Link>
-        <Link to="/me" className="me-dot" style={{ background: state.color || '#ccc' }} aria-label="나의 독서" />
+        <div className="head-right">
+          {/* 나의 독서·설정에선 설정 아이콘 (설정을 나의 독서에서 따로 뺌) */}
+          {(pathname === '/me' || pathname === '/settings') && (
+            <Link to="/settings" className={`head-icon ${pathname === '/settings' ? 'on' : ''}`} aria-label="설정">
+              <SettingsIcon size={22} />
+            </Link>
+          )}
+          <Link to="/me" className="me-dot" style={{ background: state.color || '#ccc' }} aria-label="나의 독서" />
+        </div>
       </header>
       <main className="page">
         <Routes key={refreshKey}>
@@ -70,6 +79,7 @@ function Shell() {
           <Route path="/ai" element={<Navigate to="/search" replace />} />
           <Route path="/me" element={<MyReading />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>
       <TabBar tabs={tabs} />

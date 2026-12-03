@@ -2,6 +2,7 @@
 // value/min/max/onChange는 모두 'YYYY-MM-DD' (input type="date"와 같게)
 import { useEffect, useRef, useState } from 'react'
 import { toDay } from '../lib/utils.js'
+import { ArrowIcon } from './Icons.jsx'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -69,9 +70,9 @@ export function DateField({ value, min, max, onChange, align = 'left', label }) 
       {open && (
         <div className={`date-pop ${align}`} role="dialog" aria-label={label || '날짜 선택'}>
           <div className="date-pop-head">
-            <button type="button" onClick={() => move(-1)} aria-label="이전 달">‹</button>
+            <button type="button" onClick={() => move(-1)} aria-label="이전 달"><ArrowIcon left size={18} /></button>
             <b>{cursor.year}년 {cursor.month + 1}월</b>
-            <button type="button" onClick={() => move(1)} aria-label="다음 달">›</button>
+            <button type="button" onClick={() => move(1)} aria-label="다음 달"><ArrowIcon size={18} /></button>
           </div>
           <div className="date-grid">
             {WEEK.map((w, i) => (
