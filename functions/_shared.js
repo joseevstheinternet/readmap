@@ -15,18 +15,23 @@ export async function cached(request, ctx, ttlSeconds, fetchUpstream) {
   const limit = await rateLimit(ctx.env?.DB, `up:${await ipKey(request, ctx.env)}`, UPSTREAM_PER_MIN, 60_000)
   if (!limit.ok) return tooMany(limit.retryAfter)
 
-  const upstream = await fetchUpstream()
-  const body = await upstream.text()
-  // 빈 응답이나 JSON이 아닌 응답은 오류로 돌려주고 캐시하지 않음
-  let valid = upstream.ok && body.trim().length > 0
-  if (valid) {
-    try {
-      JSON.parse(body)
-    } catch {
-      valid = false
+  // 빈 응답이나 JSON이 아닌 응답은 오류. 정보나루가 가끔(특히 전국 인기 목록처럼 무거운 요청) 그래서 0.5초 뒤 한 번 더
+  let upstream, body, valid
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 500))
+    upstream = await fetchUpstream().catch(() => null)
+    body = upstream ? await upstream.text().catch(() => '') : ''
+    valid = !!upstream?.ok && body.trim().length > 0
+    if (valid) {
+      try {
+        JSON.parse(body)
+      } catch {
+        valid = false
+      }
     }
+    if (valid) break
   }
-  if (!valid) return json({ error: 'upstream', status: upstream.status }, 502)
+  if (!valid) return json({ error: 'upstream', status: upstream?.status ?? 0 }, 502) // 캐시 안 함
 
   const response = new Response(body, {
     status: upstream.status,

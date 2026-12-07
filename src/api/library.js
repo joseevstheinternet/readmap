@@ -135,9 +135,27 @@ export async function getPopularBooks() {
     await wait()
     return [...mockBooks].sort((a, b) => b.loanCount - a.loanCount)
   }
-  // 최근 7일 인기 대출
-  const r = await call('loanItemSrch', { ...recentRange(7), pageSize: 30 }) // 중복 빼고도 10권 넘게
-  return uniqueBooks((r.docs || []).map((d) => toBook(d.doc)))
+  // 최근 7일 인기 대출 (중복 빼고도 10권 넘게 30권)
+  // 1) 예약 작업이 매일 새벽 저장해 둔 것 2) 없으면 정보나루 직접 3) 그것도 실패하면 마지막으로 받았던 목록
+  const LAST = 'readmap:last:popular'
+  try {
+    let docs = await fetch(`${API_BASE}/api/snapshot?key=popular`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => d?.docs)
+      .catch(() => null)
+    if (!docs) docs = ((await call('loanItemSrch', { ...recentRange(7), pageSize: 30 })).docs || []).map((d) => d.doc)
+    const books = uniqueBooks(docs.map(toBook))
+    if (books.length) writeCache(LAST, books)
+    return books
+  } catch (e) {
+    try {
+      const last = JSON.parse(localStorage.getItem(LAST))?.v
+      if (last?.length) return last
+    } catch {
+      /* 저장본도 없으면 오류 그대로 */
+    }
+    throw e
+  }
 }
 
 export async function searchBooks(keyword) {

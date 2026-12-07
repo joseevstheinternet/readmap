@@ -3,6 +3,7 @@
 //   1) 시도 하나 받기 → region_genres
 //   2) 시도로는 0권인 지역(SPLIT_REGIONS, 강원·전북)은 시군 하나씩 받아 region_parts에 모아 두고
 //   3) 시군이 다 모이면 합쳐서 region_genres
+//   0) 그 전에 맨 먼저 홈 '요즈음 많이 빌린 책'(전국 최근 7일) → snapshots (정보나루가 가끔 실패해서 홈이 비지 않게)
 // 한 번에 다 하면 무료 요금제 CPU 시간(10ms)을 넘을 수 있어서 한 번에 하나
 // 앱은 /api/region-genres로 저장된 결과를 바로 읽음 → 누가 어디서 열든 바로 보이고 정보나루 호출도 하루 30여 번
 import { REGION_CODES, REGION_DAYS, SPLIT_PAGE_SIZE, SPLIT_REGIONS, mergeDocs, slimDoc, summarizeRegion } from '../../functions/_regionGenres.js'
@@ -16,6 +17,12 @@ const TABLES = [
     count INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
   )`,
+  // 홈 인기 목록 같은 통째 저장 (key: 'popular')
+  `CREATE TABLE IF NOT EXISTS snapshots (
+    key TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
   // 시군별로 받아 둔 목록 (합치기 전)
   `CREATE TABLE IF NOT EXISTS region_parts (
     dtl TEXT PRIMARY KEY,
@@ -26,6 +33,7 @@ const TABLES = [
 ]
 
 // 한국 날짜 기준 어제까지 days일
+const POPULAR_DAYS = 7
 function range(days) {
   const kst = Date.now() + 9 * 3600 * 1000
   const ymd = (t) => new Date(t).toISOString().slice(0, 10)
@@ -33,8 +41,8 @@ function range(days) {
   return { startDt: ymd(kst - days * day), endDt: ymd(kst - day) }
 }
 
-async function fetchDocs(env, params) {
-  const q = new URLSearchParams({ authKey: env.LIBRARY_AUTH_KEY, format: 'json', ...params, ...range(REGION_DAYS) })
+async function fetchDocs(env, params, days = REGION_DAYS) {
+  const q = new URLSearchParams({ authKey: env.LIBRARY_AUTH_KEY, format: 'json', ...params, ...range(days) })
   const res = await fetch(`https://data4library.kr/api/loanItemSrch?${q}`)
   const body = await res.json()
   if (body.response?.error) throw new Error(body.response.error)
@@ -75,6 +83,24 @@ async function refreshOne(env) {
   await db.batch(TABLES.map((sql) => db.prepare(sql)))
   const now = new Date().toISOString()
   const since = new Date(Date.now() - 20 * 3600 * 1000).toISOString() // 20시간 안에 한 건 오늘 한 것
+  // 0) 홈 인기 목록
+  const pop = await db.prepare('SELECT updated_at FROM snapshots WHERE key = ?').bind('popular').first()
+  if (!pop || pop.updated_at <= since) {
+    try {
+      const docs = (await fetchDocs(env, { pageSize: '30' }, POPULAR_DAYS)).map(slimDoc)
+      if (docs.length) {
+        await db
+          .prepare(`INSERT INTO snapshots (key, data, updated_at) VALUES ('popular', ?1, ?2)
+            ON CONFLICT(key) DO UPDATE SET data = ?1, updated_at = ?2`)
+          .bind(JSON.stringify(docs), now)
+          .run()
+        return `popular: ${docs.length}`
+      }
+    } catch (e) {
+      console.log('region-cron popular', String(e?.message || e)) // 실패하면 시도는 다음 회차에 다시, 지역 일은 계속
+    }
+  }
+
   const doneRegions = new Set((await db.prepare('SELECT code FROM region_genres WHERE updated_at > ?').bind(since).all()).results.map((r) => r.code))
 
   // 1) 시도 단위

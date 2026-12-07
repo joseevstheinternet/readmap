@@ -52,6 +52,7 @@ npm run dev
 ## 지역별 강세 장르 예약 작업 (Cloudflare Worker)
 
 - 홈 지역별 강세 장르를 매일 새벽 미리 계산해 D1 `region_genres`에 저장 → 앱은 `/api/region-genres?code=`로 바로 읽음
+- 홈 '요즈음 많이 빌린 책'(전국 최근 7일)도 같이 D1 `snapshots`에 저장 → `/api/snapshot?key=popular` (정보나루가 가끔 실패해도 홈이 안 빔)
 - 코드: `workers/region-cron/` (계산 로직은 `functions/_regionGenres.js`, 앱과 같이 씀)
 - 한국 시간 새벽 3:00~7:55, 5분마다 하나씩 (무료 요금제 CPU 시간 때문에)
 - 강원·전북은 시도 코드(32·35)로 물으면 정보나루가 0권을 줘서 시군을 따로 받아 합침 (`SPLIT_REGIONS`, `region_parts` 표)
